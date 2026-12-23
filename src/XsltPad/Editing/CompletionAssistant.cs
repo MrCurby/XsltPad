@@ -9,7 +9,7 @@ using AvaloniaEdit.Editing;
 namespace XsltPad.Editing;
 
 /// <summary>
-/// Shows proposals while typing and closes tags and quotes. Tab or Enter takes a proposal; without
+/// Shows proposals while typing, closes tags and quotes, and keeps lines indented. Tab or Enter takes a proposal; without
 /// open proposals Tab completes the word or goes to the next empty attribute value.
 /// </summary>
 public sealed class CompletionAssistant
@@ -20,6 +20,7 @@ public sealed class CompletionAssistant
     public CompletionAssistant(TextEditor editor)
     {
         this.editor = editor;
+        editor.TextArea.IndentationStrategy = new LineIndenter();
         editor.TextArea.TextEntering += OnTextEntering;
         editor.TextArea.TextEntered += OnTextEntered;
         editor.TextArea.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
@@ -94,6 +95,11 @@ public sealed class CompletionAssistant
             return;
         }
 
+        if (enteredText[0] is '<' or '/')
+        {
+            Apply(SmartIndentation.TagBegun(editor.Text, editor.CaretOffset));
+        }
+
         int caret = editor.CaretOffset;
         switch (enteredText[0])
         {
@@ -131,10 +137,33 @@ public sealed class CompletionAssistant
             ShowProposals();
             eventArguments.Handled = true;
         }
-        else if (eventArguments is { Key: Key.Tab, KeyModifiers: KeyModifiers.None } && editor.SelectionLength == 0)
+        else if (eventArguments.KeyModifiers == KeyModifiers.None && editor.SelectionLength == 0)
         {
-            eventArguments.Handled = CompleteWord() || GoToNextField();
+            string text = editor.Text;
+            int caret = editor.CaretOffset;
+            eventArguments.Handled = eventArguments.Key switch
+            {
+                Key.Tab => Apply(SmartIndentation.Tab(text, caret)) || CompleteWord() || GoToNextField(),
+                Key.Back => Apply(SmartIndentation.Backspace(text, caret)),
+                Key.Delete => Apply(SmartIndentation.Delete(text, caret)),
+                Key.Enter => Apply(SmartIndentation.Enter(text, caret)),
+                _ => false,
+            };
         }
+    }
+
+    /// <returns>Whether there was something to do.</returns>
+    private bool Apply(TextEdit? edit)
+    {
+        if (edit is not { } change)
+        {
+            return false;
+        }
+
+        editor.Document.Replace(change.Start, change.Length, change.Replacement);
+        editor.CaretOffset = change.Caret;
+        editor.TextArea.Caret.BringCaretToView();
+        return true;
     }
 
     private bool CompleteWord()

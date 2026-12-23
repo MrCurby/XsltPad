@@ -39,9 +39,6 @@ jobs:
           $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
           $picture.Save("$pwd/screenshot.png")
-          $encoded = New-Object System.IO.MemoryStream
-          $picture.Save($encoded, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-          [Convert]::ToBase64String($encoded.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { "SHOT:$_" }
           $application.Refresh()
           Get-Content errors.txt
           if ($application.HasExited) { throw "XsltPad ended with exit code $($application.ExitCode)" }
@@ -54,13 +51,6 @@ jobs:
           $status = $texts | Where-Object { $_ -like "Done in *" }
           if (-not $status) { throw "The example did not run. Texts in the window: $($texts -join ' | ')" }
           Write-Output "XsltPad shows: $status"
-          Add-Type -Name Native -Namespace Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);'
-          [Win.Native]::ShowWindow($application.MainWindowHandle, 3) | Out-Null
-          Start-Sleep -Seconds 2
-          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $encoded = New-Object System.IO.MemoryStream
-          $picture.Save($encoded, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-          [Convert]::ToBase64String($encoded.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { "MAXSHOT:$_" }
           $application.CloseMainWindow() | Out-Null
           if (-not $application.WaitForExit(10000)) { throw "The window did not close" }
 

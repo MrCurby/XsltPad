@@ -10,6 +10,7 @@ Windows, Linux and macOS.
 - Keeps several stylesheets open; each tab has its own parameters and result
 - Proposes elements, attributes, functions, variables, template names and the names in your XML
   input; Tab takes a proposal, adds the main attributes and then goes to the next empty one
+- Indents while you type: Enter, Backspace, Delete and Tab in front of a line know where it belongs
 - Closes tags, formats and comments XML, folds elements, finds and replaces
 - Lists errors, warnings and `xsl:message` output and marks the lines; a click jumps there
 - Sets stylesheet parameters (`xsl:param`) and tries XPath expressions on the input
