@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Folding;
@@ -27,6 +28,9 @@ public partial class DocumentPane : UserControl
     private readonly ErrorLineRenderer errorLineRenderer = new();
     private readonly FoldingManager foldingManager;
     private readonly DispatcherTimer foldingTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+
+    /// <summary>Two writes at the same time would block each other.</summary>
+    private readonly SemaphoreSlim writing = new(1);
     private string fileExtension = "xml";
     private string? note;
 
@@ -65,8 +69,15 @@ public partial class DocumentPane : UserControl
         {
             foldingTimer.Stop();
             foldingTimer.Start();
-            UpdateFileName();
             TextChanged?.Invoke(this, EventArgs.Empty);
+        };
+        // Not when the text changes: the editor only knows afterwards that it is modified.
+        Editor.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == TextEditor.IsModifiedProperty)
+            {
+                UpdateFileName();
+            }
         };
         // The editor has no find bar before.
         Editor.TemplateApplied += (_, _) => SetUpFindBar();
@@ -428,6 +439,7 @@ public partial class DocumentPane : UserControl
             return false;
         }
 
+        await writing.WaitAsync();
         try
         {
             string savedText = Text;
@@ -443,6 +455,10 @@ public partial class DocumentPane : UserControl
         {
             await ChoiceDialog.ShowAsync(ParentWindow, $"The file could not be saved.\n{exception.Message}", "OK");
             return false;
+        }
+        finally
+        {
+            writing.Release();
         }
     }
 

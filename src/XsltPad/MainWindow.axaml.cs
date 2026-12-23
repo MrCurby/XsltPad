@@ -385,6 +385,39 @@ public partial class MainWindow : Window
         return await tab.StylesheetPane.ConfirmLosingChangesAsync() && await tab.OutputPane.ConfirmLosingChangesAsync();
     }
 
+    /// <summary>
+    /// Saves the pane with the focus, and also the stylesheet and the input when they were changed:
+    /// it is easy to miss that the last click was somewhere else.
+    /// </summary>
+    private async Task SaveAsync()
+    {
+        List<DocumentPane> panes = new[] { CurrentTab.StylesheetPane, XmlInputPane, focusedPane }
+            .Distinct()
+            .Where(pane => pane.HasUnsavedChanges && (pane.FilePath is not null || pane == focusedPane))
+            .ToList();
+        if (panes.Count == 0)
+        {
+            // Nothing to save, or something without a file, for which this asks.
+            panes.Add(CurrentTab.HasUnsavedChanges ? CurrentTab.StylesheetPane : focusedPane);
+        }
+
+        bool isSaved = true;
+        foreach (DocumentPane pane in panes)
+        {
+            isSaved &= await pane.SaveAsync();
+        }
+
+        ShowSaved(isSaved);
+    }
+
+    private void ShowSaved(bool isSaved)
+    {
+        if (isSaved)
+        {
+            ShowStatus("Saved");
+        }
+    }
+
     private void SelectNextTab(int step) =>
         TabList.SelectedIndex = (TabList.SelectedIndex + step + tabs.Count) % tabs.Count;
 
@@ -818,9 +851,9 @@ public partial class MainWindow : Window
             (Key.K, var modifiers) when modifiers == commandKey => focusedPane.ToggleComment,
             (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => focusedPane.Format,
             (Key.O, var modifiers) when modifiers == commandKey => async () => await focusedPane.OpenAsync(),
-            (Key.S, var modifiers) when modifiers == commandKey => async () => await focusedPane.SaveAsync(),
+            (Key.S, var modifiers) when modifiers == commandKey => async () => await SaveAsync(),
             (Key.S, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => async () =>
-                await focusedPane.SaveAsync(askForPath: true),
+                ShowSaved(await focusedPane.SaveAsync(askForPath: true)),
             _ => null,
         };
         if (action is not null)
@@ -889,7 +922,7 @@ public partial class MainWindow : Window
         await CurrentTab.StylesheetPane.OpenAsync();
 
     private async void OnSaveClick(object? sender, RoutedEventArgs eventArguments) =>
-        await CurrentTab.StylesheetPane.SaveAsync();
+        ShowSaved(await CurrentTab.StylesheetPane.SaveAsync());
 
     private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.StylesheetPane.ShowFind();
 
