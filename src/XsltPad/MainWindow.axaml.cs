@@ -5,6 +5,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using XsltPad.Transformation;
@@ -37,7 +38,9 @@ public partial class MainWindow : Window
         StylesheetPane.InputDocument = () => XmlInputPane.Text;
         StylesheetPane.RecentFiles = settings.RecentStylesheets;
         XmlInputPane.RecentFiles = settings.RecentInputs;
+        ActualThemeVariantChanged += (_, _) => UpdateThemeButton();
         ApplySettings();
+        UpdateThemeButton();
         UpdateParameters();
 
         StylesheetPane.TextChanged += OnDocumentChanged;
@@ -100,6 +103,14 @@ public partial class MainWindow : Window
             "Dark" => ThemeVariant.Dark,
             _ => ThemeVariant.Default,
         };
+
+    /// <summary>The button shows the theme that a click changes to.</summary>
+    private void UpdateThemeButton()
+    {
+        bool isDark = ActualThemeVariant == ThemeVariant.Dark;
+        ThemeIcon.Data = (Geometry)this.FindResource(isDark ? "SunIcon" : "MoonIcon")!;
+        ToolTip.SetTip(ThemeButton, isDark ? "Light theme" : "Dark theme");
+    }
 
     private void ApplyTextSettings()
     {
@@ -439,6 +450,12 @@ public partial class MainWindow : Window
         LightThemeItem.IsChecked = settings.Theme == "Light";
         DarkThemeItem.IsChecked = settings.Theme == "Dark";
         WordWrapItem.IsChecked = settings.WordWrap;
+    }
+
+    private void OnThemeButtonClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        settings.Theme = ActualThemeVariant == ThemeVariant.Dark ? "Light" : "Dark";
+        ApplyTheme();
     }
 
     private void OnThemeClick(object? sender, RoutedEventArgs eventArguments)
