@@ -158,6 +158,51 @@ public sealed class TransformWorkerClientTests : IDisposable
         Assert.NotNull(next.Output);
     }
 
+    [Fact]
+    public async Task PassesParametersWithTheirDeclaredType()
+    {
+        string stylesheet = """
+            <xsl:stylesheet version="2.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+                xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:p="urn:p" exclude-result-prefixes="xs p">
+              <xsl:param name="size" as="xs:integer" select="1"/>
+              <xsl:param name="p:name" required="yes"/>
+              <xsl:template match="/"><o><xsl:value-of select="$size + 1, $p:name"/></o></xsl:template>
+            </xsl:stylesheet>
+            """;
+        IReadOnlyList<StylesheetParameter> parameters = StylesheetInspector.FindParameters(stylesheet)!;
+        Assert.Equal(["size", "{urn:p}name"], parameters.Select(parameter => parameter.Name));
+
+        TransformResult result = await client.TransformAsync(
+            new TransformRequest(
+                stylesheet,
+                null,
+                "<a/>",
+                null,
+                new Dictionary<string, string> { ["size"] = "41", ["{urn:p}name"] = "x" }
+            ),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Empty(result.Messages);
+        Assert.Contains("<o>42 x</o>", result.Output);
+    }
+
+    [Theory]
+    [InlineData("//p:b", new[] { "<p:b xmlns:p=\"urn:p\">1</p:b>" }, false)]
+    [InlineData("count(//p:b), 'x'", new[] { "1", "x" }, false)]
+    [InlineData("//p:b[", new string[0], true)]
+    public async Task EvaluatesXPath(string expression, string[] expectedItems, bool isError)
+    {
+        string input = "<a xmlns:p='urn:p'><p:b>1</p:b></a>";
+        XPathResult result = await client.EvaluateAsync(
+            new XPathRequest(expression, input, null, StylesheetInspector.FindNamespaces(input), ""),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(expectedItems, result.Items);
+        Assert.Equal(isError, result.Error is not null);
+    }
+
     private static string Stylesheet(string templateContent) =>
         "<xsl:stylesheet version='2.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'>"
         + $"<xsl:template match='/'>{templateContent}</xsl:template></xsl:stylesheet>";

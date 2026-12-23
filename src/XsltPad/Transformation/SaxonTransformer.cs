@@ -5,12 +5,14 @@ using net.sf.saxon.s9api;
 
 namespace XsltPad.Transformation;
 
-/// <summary>Runs one transformation with Saxon in the current process.</summary>
+/// <summary>Runs stylesheets and XPath expressions with Saxon in the current process.</summary>
 public static class SaxonTransformer
 {
     // Addresses for documents that are not saved yet, so that errors can still be matched to them.
     private const string UnsavedStylesheetAddress = "xsltpad:/stylesheet.xsl";
     private const string UnsavedInputAddress = "xsltpad:/input.xml";
+
+    private const int MaximumXPathItems = 1000;
 
     private static readonly Processor SharedProcessor = new(false);
 
@@ -29,6 +31,7 @@ public static class SaxonTransformer
             Xslt30Transformer transformer = executable.load30();
             transformer.setErrorReporter(messages);
             transformer.setMessageHandler(messages);
+            transformer.setStylesheetParameters(ToSaxonParameters(request.Parameters));
 
             var writer = new java.io.StringWriter();
             Serializer serializer = transformer.newSerializer(writer);
@@ -45,6 +48,47 @@ public static class SaxonTransformer
 
             return new TransformResult(null, messages.Messages);
         }
+    }
+
+    public static XPathResult Evaluate(XPathRequest request)
+    {
+        try
+        {
+            XPathCompiler compiler = SharedProcessor.newXPathCompiler();
+            compiler.declareNamespace("", request.DefaultNamespace);
+            foreach (var (prefix, address) in request.Namespaces)
+            {
+                compiler.declareNamespace(prefix, address);
+            }
+
+            XdmNode input = SharedProcessor
+                .newDocumentBuilder()
+                .build(SourceOf(request.Input, AddressOf(request.InputPath, UnsavedInputAddress)));
+            XdmValue value = compiler.evaluate(request.Expression, input);
+            var items = new List<string>();
+            for (int index = 0; index < Math.Min(value.size(), MaximumXPathItems); index++)
+            {
+                items.Add(value.itemAt(index).toString());
+            }
+
+            return new XPathResult(items, value.size(), null);
+        }
+        catch (SaxonApiException exception)
+        {
+            return new XPathResult([], 0, exception.getMessage());
+        }
+    }
+
+    // Untyped, so that Saxon converts the values to the declared types of the parameters.
+    private static java.util.Map ToSaxonParameters(IReadOnlyDictionary<string, string>? parameters)
+    {
+        var saxonParameters = new java.util.HashMap();
+        foreach (var (name, value) in parameters ?? new Dictionary<string, string>())
+        {
+            saxonParameters.put(QName.fromClarkName(name), new XdmAtomicValue(value, ItemType.UNTYPED_ATOMIC));
+        }
+
+        return saxonParameters;
     }
 
     private static string AddressOf(string? path, string unsavedAddress) =>

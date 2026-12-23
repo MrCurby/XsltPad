@@ -1,0 +1,190 @@
+using System.Text.RegularExpressions;
+
+namespace XsltPad.Editing;
+
+/// <param name="Label">Shown in the list and compared with what is typed.</param>
+/// <param name="Insertion">Text that replaces what is typed.</param>
+/// <param name="CaretFromEnd">How many characters before the end of the insertion the caret goes.</param>
+public sealed record CompletionProposal(string Label, string Insertion, int CaretFromEnd = 0);
+
+/// <param name="Start">Offset of the first character that a proposal replaces.</param>
+public sealed record CompletionProposals(int Start, IReadOnlyList<CompletionProposal> Proposals);
+
+/// <summary>Finds out what fits at the caret of an XML document or an XSLT stylesheet.</summary>
+public static partial class XmlCompletion
+{
+    public static CompletionProposals ProposalsAt(string text, int caret, bool isStylesheet)
+    {
+        List<XmlToken> tokensBefore = XmlScanner.Scan(text[..caret]);
+        int wordStart = caret;
+        while (wordStart > 0 && XmlScanner.IsNameCharacter(text[wordStart - 1]))
+        {
+            wordStart--;
+        }
+
+        IEnumerable<CompletionProposal> proposals = [];
+        if (tokensBefore.Count > 0 && tokensBefore[^1] is { IsComplete: false } unfinished)
+        {
+            if (unfinished.Kind == XmlTokenKind.EndTag)
+            {
+                proposals = XmlScanner
+                    .OpenElements(tokensBefore)
+                    .TakeLast(1)
+                    .Select(element => new CompletionProposal(element.Name, element.Name + ">"));
+            }
+            else if (unfinished.Kind == XmlTokenKind.StartTag && wordStart == unfinished.Start + 1)
+            {
+                proposals = ElementNames(text, tokensBefore, isStylesheet, wordStart, caret);
+            }
+            else if (unfinished.Kind == XmlTokenKind.StartTag)
+            {
+                proposals = InsideStartTag(text, unfinished, text[unfinished.Start..caret], isStylesheet, ref wordStart);
+            }
+        }
+
+        return new CompletionProposals(wordStart, proposals.ToList());
+    }
+
+    /// <returns>The end tag to insert after a start tag that was just finished with '>', or null.</returns>
+    public static string? MissingEndTag(string text, int caret)
+    {
+        List<XmlToken> tokens = XmlScanner.Scan(text);
+        XmlToken finished = tokens.FirstOrDefault(token => token.End == caret && token.IsComplete);
+        if (finished.Kind != XmlTokenKind.StartTag || finished.Name.Length == 0)
+        {
+            return null;
+        }
+
+        int startTags = tokens.Count(token => token.Kind == XmlTokenKind.StartTag && token.Name == finished.Name);
+        int endTags = tokens.Count(token => token.Kind == XmlTokenKind.EndTag && token.Name == finished.Name);
+        return startTags > endTags ? $"</{finished.Name}>" : null;
+    }
+
+    /// <summary>Whether the caret is between the quotes of an attribute.</summary>
+    public static bool IsInAttributeValue(string text, int caret) =>
+        XmlScanner.Scan(text[..caret]) is [.., { Kind: XmlTokenKind.StartTag, IsComplete: false } tag]
+        && UnfinishedAttribute().IsMatch(text[tag.Start..caret]);
+
+    private static IEnumerable<CompletionProposal> ElementNames(
+        string text,
+        List<XmlToken> tokensBefore,
+        bool isStylesheet,
+        int wordStart,
+        int caret
+    )
+    {
+        IEnumerable<CompletionProposal> endTag = XmlScanner
+            .OpenElements(tokensBefore)
+            .TakeLast(1)
+            .Select(element => new CompletionProposal("/" + element.Name, $"/{element.Name}>"));
+        IEnumerable<string> usedNames = XmlScanner
+            .Scan(text)
+            // Without the name that is being typed right now.
+            .Where(token =>
+                token.Kind is XmlTokenKind.StartTag or XmlTokenKind.EmptyElementTag
+                && !(token.Start + 1 == wordStart && caret > wordStart)
+            )
+            .Select(token => token.Name)
+            .Where(name => name.Length > 0 && !(isStylesheet && name.StartsWith("xsl:")));
+        IEnumerable<string> xsltNames = isStylesheet ? XsltVocabulary.Elements.Keys : [];
+        return xsltNames
+            .Concat(usedNames.Distinct().Order(StringComparer.Ordinal))
+            .Select(name => new CompletionProposal(name, name))
+            .Concat(endTag);
+    }
+
+    private static IEnumerable<CompletionProposal> InsideStartTag(
+        string text,
+        XmlToken tag,
+        string tagText,
+        bool isStylesheet,
+        ref int wordStart
+    )
+    {
+        Match unfinishedAttribute = UnfinishedAttribute().Match(tagText);
+        if (!unfinishedAttribute.Success)
+        {
+            HashSet<string> usedAttributes = [.. AttributeName().Matches(tagText).Select(match => match.Groups["name"].Value)];
+            return AttributeNames(text, tag, isStylesheet)
+                .Where(name => !usedAttributes.Contains(name))
+                .Select(name => new CompletionProposal(name, name + "=\"\"", CaretFromEnd: 1));
+        }
+
+        if (!isStylesheet)
+        {
+            return [];
+        }
+
+        string attribute = unfinishedAttribute.Groups["name"].Value;
+        string value = unfinishedAttribute.Groups["value"].Value;
+        if (tag.Name == "xsl:call-template" && attribute == "name")
+        {
+            return Names(TemplateName().Matches(text));
+        }
+
+        bool isExpression = tag.Name.StartsWith("xsl:")
+            ? XsltVocabulary.ExpressionAttributes.Contains(attribute)
+            : value.LastIndexOf('{') > value.LastIndexOf('}');
+        if (!isExpression)
+        {
+            return [];
+        }
+
+        if (wordStart > 0 && text[wordStart - 1] == '$')
+        {
+            return Names(VariableName().Matches(text));
+        }
+
+        return XsltVocabulary
+            .Functions.Select(name => new CompletionProposal(name, name + "()", CaretFromEnd: 1))
+            .Concat(
+                FunctionName()
+                    .Matches(text)
+                    .Select(match => match.Groups["name"].Value)
+                    .Distinct()
+                    .Select(name => new CompletionProposal(name, name + "()", CaretFromEnd: 1))
+            );
+    }
+
+    private static IEnumerable<string> AttributeNames(string text, XmlToken tag, bool isStylesheet)
+    {
+        if (isStylesheet && XsltVocabulary.Elements.TryGetValue(tag.Name, out string[]? xsltAttributes))
+        {
+            return xsltAttributes.Concat(XsltVocabulary.CommonAttributes);
+        }
+
+        // Attributes that other elements of the same name have.
+        return XmlScanner
+            .Scan(text)
+            .Where(token => token.Name == tag.Name && token.Start != tag.Start && token.Kind != XmlTokenKind.EndTag)
+            .SelectMany(token => AttributeName().Matches(text[token.Start..token.End]))
+            .Select(match => match.Groups["name"].Value)
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+    }
+
+    private static IEnumerable<CompletionProposal> Names(MatchCollection matches) =>
+        matches
+            .Select(match => match.Groups["name"].Value)
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .Select(name => new CompletionProposal(name, name));
+
+    // The tag text up to the caret ends inside of a quoted value.
+    [GeneratedRegex(
+        """^<[^\s"'>]*(?:\s+[^\s=]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s+(?<name>[^\s=]+)\s*=\s*(?:"(?<value>[^"]*)|'(?<value>[^']*))$"""
+    )]
+    private static partial Regex UnfinishedAttribute();
+
+    [GeneratedRegex("""(?<=\s)(?<name>[^\s="'<>/]+)\s*=\s*(?:"[^"]*"|'[^']*')""")]
+    private static partial Regex AttributeName();
+
+    [GeneratedRegex("""<xsl:template\s[^>]*?\bname\s*=\s*["'](?<name>[^"']+)["']""")]
+    private static partial Regex TemplateName();
+
+    [GeneratedRegex("""<xsl:(?:variable|param)\s[^>]*?\bname\s*=\s*["'](?<name>[^"']+)["']""")]
+    private static partial Regex VariableName();
+
+    [GeneratedRegex("""<xsl:function\s[^>]*?\bname\s*=\s*["'](?<name>[^"']+)["']""")]
+    private static partial Regex FunctionName();
+}

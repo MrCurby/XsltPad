@@ -16,7 +16,14 @@ public sealed class TransformWorkerClient : IDisposable
     public async Task<TransformResult> TransformAsync(
         TransformRequest request,
         CancellationToken cancellationToken
-    )
+    ) => JsonSerializer.Deserialize<TransformResult>(await AskAsync(request, cancellationToken))!;
+
+    /// <summary>Cancelling ends the worker process; the next run starts a new one.</summary>
+    public async Task<XPathResult> EvaluateAsync(XPathRequest request, CancellationToken cancellationToken) =>
+        JsonSerializer.Deserialize<XPathResult>(await AskAsync(request, cancellationToken))!;
+
+    /// <returns>The result as JSON.</returns>
+    private async Task<string> AskAsync(WorkerRequest request, CancellationToken cancellationToken)
     {
         if (worker is { HasExited: true })
         {
@@ -34,7 +41,7 @@ public sealed class TransformWorkerClient : IDisposable
             string? resultLine = await worker.StandardOutput.ReadLineAsync(cancellationToken);
             if (resultLine is not null)
             {
-                return JsonSerializer.Deserialize<TransformResult>(resultLine)!;
+                return resultLine;
             }
         }
         catch (OperationCanceledException)
@@ -48,14 +55,10 @@ public sealed class TransformWorkerClient : IDisposable
         }
 
         StopWorker();
-        var crashMessage = new TransformMessage(
-            MessageSeverity.Error,
-            MessageSource.Other,
-            0,
-            0,
+        return WorkerFailure.ToJson(
+            request,
             "The transformation crashed. Does a template or function call itself endlessly?"
         );
-        return new TransformResult(null, [crashMessage]);
     }
 
     public void Dispose() => StopWorker();

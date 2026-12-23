@@ -34,24 +34,23 @@ public static class TransformWorker
 
     private static void Answer(string requestLine, StreamWriter results)
     {
-        TransformResult result;
+        WorkerRequest request = JsonSerializer.Deserialize<WorkerRequest>(requestLine)!;
+        string resultLine;
         try
         {
-            result = SaxonTransformer.Transform(JsonSerializer.Deserialize<TransformRequest>(requestLine)!);
+            resultLine = request switch
+            {
+                TransformRequest transform => JsonSerializer.Serialize(SaxonTransformer.Transform(transform)),
+                XPathRequest xpath => JsonSerializer.Serialize(SaxonTransformer.Evaluate(xpath)),
+                _ => throw new NotSupportedException(),
+            };
         }
         catch (Exception exception)
         {
-            var message = new TransformMessage(
-                MessageSeverity.Error,
-                MessageSource.Other,
-                0,
-                0,
-                $"Unexpected error: {exception.Message}"
-            );
-            result = new TransformResult(null, [message]);
+            resultLine = WorkerFailure.ToJson(request, $"Unexpected error: {exception.Message}");
         }
 
-        results.WriteLine(JsonSerializer.Serialize(result));
+        results.WriteLine(resultLine);
         results.Flush();
     }
 }
