@@ -51,6 +51,30 @@ public static class XmlScanner
     /// <summary>The elements that have both tags, in the order in which they end.</summary>
     public static List<XmlElementTags> Elements(IEnumerable<XmlToken> tokens) => MatchTags(tokens).Elements;
 
+    /// <summary>
+    /// From the opening tag of an element to the closing one; from anywhere else in the element to
+    /// the opening one.
+    /// </summary>
+    /// <returns>The offset of the name in the tag, or null outside of all elements.</returns>
+    public static int? FindMatchingTag(string text, int offset)
+    {
+        // Inner elements end first, so the first one around the offset is the innermost.
+        foreach (XmlElementTags element in Elements(Scan(text)))
+        {
+            if (element.StartTag.Start <= offset && offset <= element.EndTag.End)
+            {
+                return offset <= element.StartTag.End ? element.EndTag.Start + 2 : element.StartTag.Start + 1;
+            }
+        }
+
+        return null;
+    }
+
+    public static bool IsInTagWithPartner(string text, int offset) =>
+        Elements(Scan(text))
+            .SelectMany(element => new[] { element.StartTag, element.EndTag })
+            .Any(tag => tag.Start < offset && offset < tag.End);
+
     private static (List<XmlElementTags> Elements, List<XmlToken> OpenElements) MatchTags(
         IEnumerable<XmlToken> tokens
     )

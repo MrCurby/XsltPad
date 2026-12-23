@@ -33,6 +33,7 @@ Windows, Linux and macOS.
 | Ctrl+F / Ctrl+H | Find / replace |
 | Ctrl+Shift+F | Format |
 | Ctrl+K | Comment or uncomment |
+| Ctrl+M / Ctrl+click on a tag | Jump between opening and closing tag |
 | Ctrl+G | Go to line |
 | Ctrl+L | Next layout |
 | Ctrl+, | Settings |

@@ -848,6 +848,7 @@ public partial class MainWindow : Window
                 Workspace.CurrentLayout = LayoutTemplates.After(Workspace.CurrentLayout),
             (Key.H, var modifiers) when modifiers == commandKey => () => focusedPane.ShowFind(withReplace: true),
             (Key.G, var modifiers) when modifiers == commandKey => focusedPane.ShowGoToLine,
+            (Key.M, var modifiers) when modifiers == commandKey => focusedPane.GoToMatchingTag,
             (Key.K, var modifiers) when modifiers == commandKey => focusedPane.ToggleComment,
             (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => focusedPane.Format,
             (Key.O, var modifiers) when modifiers == commandKey => async () => await focusedPane.OpenAsync(),

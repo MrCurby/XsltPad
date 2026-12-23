@@ -81,6 +81,8 @@ public partial class DocumentPane : UserControl
         };
         // The editor has no find bar before.
         Editor.TemplateApplied += (_, _) => SetUpFindBar();
+        // Before the editor selects the word.
+        textView.AddHandler(PointerPressedEvent, OnTextPointerPressed, RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) => UpdateColors();
         UpdateFileName();
         UpdateColors();
@@ -243,6 +245,18 @@ public partial class DocumentPane : UserControl
         Editor.CaretOffset = documentLine.Offset + Math.Clamp(column - 1, 0, documentLine.Length);
         Editor.ScrollTo(documentLine.LineNumber, Math.Max(column, 1));
         Editor.TextArea.Focus();
+    }
+
+    /// <summary>Jumps between the opening and the closing tag of the element around the caret.</summary>
+    public void GoToMatchingTag() => GoToMatchingTag(Editor.CaretOffset);
+
+    private void GoToMatchingTag(int offset)
+    {
+        if (XmlScanner.FindMatchingTag(Text, offset) is { } tagOffset)
+        {
+            TextLocation location = Editor.Document.GetLocation(tagOffset);
+            GoTo(location.Line, location.Column);
+        }
     }
 
     public void MarkErrorLines(IEnumerable<int> lineNumbers)
@@ -604,6 +618,26 @@ public partial class DocumentPane : UserControl
     private void OnReplaceClick(object? sender, RoutedEventArgs eventArguments) => ShowFind(withReplace: true);
 
     private void OnNoFileClick(object? sender, RoutedEventArgs eventArguments) => LetFileGo();
+
+    private void OnMatchingTagClick(object? sender, RoutedEventArgs eventArguments) => GoToMatchingTag();
+
+    private void OnTextPointerPressed(object? sender, PointerPressedEventArgs eventArguments)
+    {
+        TextView textView = Editor.TextArea.TextView;
+        KeyModifiers commandKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        PointerPoint point = eventArguments.GetCurrentPoint(textView);
+        if (
+            point.Properties.IsLeftButtonPressed
+            && eventArguments.KeyModifiers == commandKey
+            && textView.GetPosition(point.Position + textView.ScrollOffset) is { } position
+            && Editor.Document.GetOffset(position.Location) is var offset
+            && XmlScanner.IsInTagWithPartner(Text, offset)
+        )
+        {
+            eventArguments.Handled = true;
+            GoToMatchingTag(offset);
+        }
+    }
 
     private void OnGoToLineClick(object? sender, RoutedEventArgs eventArguments) => ShowGoToLine();
 

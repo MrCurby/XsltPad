@@ -20,6 +20,26 @@ public class XmlScannerTests
         Assert.All(elements, element => Assert.Equal(element.StartTag.Name, element.EndTag.Name));
     }
 
+    [Theory]
+    // The | is the caret, the ^ where it jumps to.
+    [InlineData("<^a><b></b></a>|")]
+    [InlineData("<^a><b></b></|a>")]
+    [InlineData("<^a>te|xt</a>")]
+    [InlineData("<^a>te<c/>|xt</a>")]
+    [InlineData("<|a>text</^a>")]
+    [InlineData("|<a x='1'>text</^a>")]
+    [InlineData("<a><^b></b>|</a>")]
+    [InlineData("<a/>|")]
+    public void FindsTheMatchingTag(string marked)
+    {
+        int caret = marked.Replace("^", "").IndexOf('|');
+        int target = marked.Replace("|", "").IndexOf('^');
+
+        int? found = XmlScanner.FindMatchingTag(marked.Replace("|", "").Replace("^", ""), caret);
+
+        Assert.Equal(target < 0 ? null : target, found);
+    }
+
     [Fact]
     public void PairsNestedElementsOfTheSameName()
     {
