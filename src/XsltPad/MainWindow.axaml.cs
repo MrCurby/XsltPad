@@ -16,9 +16,6 @@ namespace XsltPad;
 
 public partial class MainWindow : Window
 {
-    private const double SmallestTextSize = 8;
-    private const double LargestTextSize = 40;
-
     private readonly UserSettings settings = UserSettings.Load();
     private readonly TransformWorkerClient workerClient = new();
 
@@ -64,6 +61,9 @@ public partial class MainWindow : Window
         SetUpPane(OutputPane);
         ActualThemeVariantChanged += (_, _) => UpdateThemeButton();
         ApplySettings();
+        Width = settings.WindowWidth;
+        Height = settings.WindowHeight;
+        WindowState = settings.IsWindowMaximized ? WindowState.Maximized : WindowState.Normal;
         UpdateThemeButton();
 
         parameterTimer.Tick += (_, _) =>
@@ -173,10 +173,8 @@ public partial class MainWindow : Window
             InputDocument = () => XmlInputPane.Text,
             RecentFiles = settings.RecentStylesheets,
             FileOpener = OpenStylesheetAsync,
-            TextSize = settings.FontSize,
-            WordWrap = settings.WordWrap,
-            ShowBlocks = settings.ShowBlocks,
         };
+        pane.ApplySettings(settings);
         SetUpPane(pane);
         pane.TextChanged += (_, _) =>
         {
@@ -315,30 +313,26 @@ public partial class MainWindow : Window
         ToolTip.SetTip(ThemeButton, isDark ? "Light theme" : "Dark theme");
     }
 
-    private void ApplyTextSettings()
+    private void ApplyEditorSettings()
     {
+        ShowBlocksButton.Classes.Set("on", settings.ShowBlocks);
         foreach (DocumentPane pane in tabs.Select(tab => tab.Pane).Append(XmlInputPane).Append(OutputPane))
         {
-            pane.TextSize = settings.FontSize;
-            pane.WordWrap = settings.WordWrap;
-            pane.ShowBlocks = settings.ShowBlocks;
+            pane.ApplySettings(settings);
         }
     }
 
+    /// <summary>Everything that can be changed in the settings window.</summary>
     private void ApplySettings()
     {
         ApplyTheme();
-        ApplyTextSettings();
+        ApplyEditorSettings();
         RunWhileTypingButton.IsChecked = settings.RunWhileTyping;
         ShowRunWhileTyping();
-        Width = settings.WindowWidth;
-        Height = settings.WindowHeight;
-        WindowState = settings.IsWindowMaximized ? WindowState.Maximized : WindowState.Normal;
     }
 
     private void SaveSettings()
     {
-        settings.RunWhileTyping = RunsWhileTyping;
         settings.LastStylesheets = tabs.Select(tab => tab.FilePath).OfType<string>().ToList();
         settings.SelectedStylesheet = CurrentTab.FilePath;
         settings.LastInput = XmlInputPane.FilePath;
@@ -575,8 +569,8 @@ public partial class MainWindow : Window
 
     private void ChangeTextSize(double change)
     {
-        settings.FontSize = Math.Clamp(settings.FontSize + change, SmallestTextSize, LargestTextSize);
-        ApplyTextSettings();
+        settings.FontSize = Math.Clamp(settings.FontSize + change, UserSettings.SmallestFontSize, UserSettings.LargestFontSize);
+        ApplyEditorSettings();
     }
 
     /// <summary>The badge changes its color when something failed.</summary>
@@ -642,6 +636,8 @@ public partial class MainWindow : Window
             (Key.W, var modifiers) when modifiers == commandKey => async () => await CloseTabAsync(CurrentTab),
             (Key.Tab, KeyModifiers.Control) => () => SelectNextTab(1),
             (Key.Tab, KeyModifiers.Control | KeyModifiers.Shift) => () => SelectNextTab(-1),
+            (Key.OemComma, var modifiers) when modifiers == commandKey => async () => await ShowSettingsAsync(),
+            (Key.B, var modifiers) when modifiers == commandKey => ToggleBlocks,
             (Key.L, var modifiers) when modifiers == commandKey => () =>
                 Workspace.CurrentLayout = LayoutTemplates.After(Workspace.CurrentLayout),
             (Key.G, var modifiers) when modifiers == commandKey => focusedPane.ShowGoToLine,
@@ -674,6 +670,7 @@ public partial class MainWindow : Window
 
     private void OnRunWhileTypingChanged(object? sender, RoutedEventArgs eventArguments)
     {
+        settings.RunWhileTyping = RunsWhileTyping;
         ShowRunWhileTyping();
         OnDocumentChanged(sender, eventArguments);
     }
@@ -773,14 +770,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnViewMenuOpening(object? sender, EventArgs eventArguments)
-    {
-        SystemThemeItem.IsChecked = settings.Theme is null;
-        LightThemeItem.IsChecked = settings.Theme == "Light";
-        DarkThemeItem.IsChecked = settings.Theme == "Dark";
-        WordWrapItem.IsChecked = settings.WordWrap;
-        ShowBlocksItem.IsChecked = settings.ShowBlocks;
-    }
+    private async void OnSettingsClick(object? sender, RoutedEventArgs eventArguments) => await ShowSettingsAsync();
+
+    private Task ShowSettingsAsync() => new SettingsWindow(settings, ApplySettings).ShowDialog(this);
 
     private void OnThemeButtonClick(object? sender, RoutedEventArgs eventArguments)
     {
@@ -788,25 +780,11 @@ public partial class MainWindow : Window
         ApplyTheme();
     }
 
-    private void OnThemeClick(object? sender, RoutedEventArgs eventArguments)
-    {
-        settings.Theme = (string?)((MenuItem)sender!).Tag;
-        ApplyTheme();
-    }
+    private void OnShowBlocksClick(object? sender, RoutedEventArgs eventArguments) => ToggleBlocks();
 
-    private void OnWordWrapClick(object? sender, RoutedEventArgs eventArguments)
-    {
-        settings.WordWrap = !settings.WordWrap;
-        ApplyTextSettings();
-    }
-
-    private void OnShowBlocksClick(object? sender, RoutedEventArgs eventArguments)
+    private void ToggleBlocks()
     {
         settings.ShowBlocks = !settings.ShowBlocks;
-        ApplyTextSettings();
+        ApplyEditorSettings();
     }
-
-    private void OnLargerTextClick(object? sender, RoutedEventArgs eventArguments) => ChangeTextSize(1);
-
-    private void OnSmallerTextClick(object? sender, RoutedEventArgs eventArguments) => ChangeTextSize(-1);
 }

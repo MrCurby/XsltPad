@@ -18,7 +18,7 @@ Windows, Linux and macOS.
 - Stops endless stylesheets without losing your work
 - Shows where elements open and close: lines along each element, and marked tags around the cursor
 - Arrange the window as you like: pick a layout from the menu or drag a pane by its dots
-- Light and dark theme, text size and line wrapping
+- Light and dark theme; text size, line wrapping and the help while typing are in the settings
 
 | Shortcut | Action |
 |---|---|
@@ -33,6 +33,8 @@ Windows, Linux and macOS.
 | Ctrl+K | Comment or uncomment |
 | Ctrl+G | Go to line |
 | Ctrl+L | Next layout |
+| Ctrl+, | Settings |
+| Ctrl+B | Block lines on or off |
 | Ctrl++ / Ctrl+- / Ctrl+mouse wheel | Text size |
 
 `xsl:include`, `xsl:import` and `doc()` with relative paths need a saved stylesheet, because they

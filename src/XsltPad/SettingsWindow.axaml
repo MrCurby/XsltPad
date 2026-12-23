@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:XsltPad"
+        x:Class="XsltPad.SettingsWindow"
+        Title="Settings"
+        Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        Background="{DynamicResource BarBackgroundBrush}"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="Border.group">
+      <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16,6" />
+    </Style>
+    <Style Selector="Border.group > StackPanel > DockPanel">
+      <Setter Property="Height" Value="40" />
+    </Style>
+    <Style Selector="Border.group > StackPanel > DockPanel > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="ToggleSwitch">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="OnContent" Value="{x:Null}" />
+      <Setter Property="OffContent" Value="{x:Null}" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Classes="heading" Text="View" />
+    <Border Classes="group">
+      <StackPanel>
+        <DockPanel>
+          <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="130" Height="30"
+                    VerticalAlignment="Center" VerticalContentAlignment="Center">
+            <ComboBoxItem Content="Like the system" />
+            <ComboBoxItem Content="Light" Tag="Light" />
+            <ComboBoxItem Content="Dark" Tag="Dark" />
+          </ComboBox>
+          <TextBlock Text="Theme" />
+        </DockPanel>
+        <DockPanel>
+          <NumericUpDown x:Name="TextSizeBox" DockPanel.Dock="Right" Width="130" Height="30"
+                    VerticalAlignment="Center" VerticalContentAlignment="Center"
+                         Increment="1" FormatString="0" />
+          <TextBlock Text="Text size" />
+        </DockPanel>
+        <DockPanel>
+          <ToggleSwitch x:Name="ShowBlocksSwitch" />
+          <TextBlock Text="Block lines" />
+        </DockPanel>
+        <DockPanel>
+          <ToggleSwitch x:Name="WordWrapSwitch" />
+          <TextBlock Text="Wrap long lines" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="heading" Text="While typing" Margin="4,8,0,0" />
+    <Border Classes="group">
+      <StackPanel>
+        <DockPanel>
+          <ToggleSwitch x:Name="ProposeSwitch" />
+          <TextBlock Text="Show proposals" />
+        </DockPanel>
+        <DockPanel>
+          <ToggleSwitch x:Name="CloseTagsSwitch" />
+          <TextBlock Text="Close tags" />
+        </DockPanel>
+        <DockPanel>
+          <ToggleSwitch x:Name="IndentSwitch" />
+          <TextBlock Text="Indent lines" />
+        </DockPanel>
+        <DockPanel>
+          <ToggleSwitch x:Name="RunSwitch" />
+          <TextBlock Text="Run the stylesheet" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <Button Classes="accent" Content="Done" HorizontalAlignment="Right" Margin="0,8,0,0"
+            IsDefault="True" IsCancel="True" Click="OnDoneClick" />
+  </StackPanel>
+</Window>

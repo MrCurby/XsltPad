@@ -129,26 +129,6 @@ public partial class DocumentPane : UserControl
         set => completionAssistant.InputDocument = value;
     }
 
-    public double TextSize
-    {
-        set => Editor.FontSize = value;
-    }
-
-    public bool WordWrap
-    {
-        set => Editor.WordWrap = value;
-    }
-
-    /// <summary>Whether to show where elements open and close.</summary>
-    public bool ShowBlocks
-    {
-        set
-        {
-            blockRenderer.IsEnabled = value;
-            RedrawBackground();
-        }
-    }
-
     /// <summary>For the output: it cannot be edited or opened, only saved.</summary>
     public bool IsReadOnly
     {
@@ -179,6 +159,17 @@ public partial class DocumentPane : UserControl
     public string Text => Editor.Text;
 
     public bool HasUnsavedChanges => !IsReadOnly && Editor.IsModified;
+
+    public void ApplySettings(UserSettings settings)
+    {
+        Editor.FontSize = settings.FontSize;
+        Editor.WordWrap = settings.WordWrap;
+        blockRenderer.IsEnabled = settings.ShowBlocks;
+        completionAssistant.ProposesWhileTyping = settings.ProposeWhileTyping;
+        completionAssistant.ClosesTags = settings.CloseTags;
+        completionAssistant.IndentsWhileTyping = settings.IndentWhileTyping;
+        RedrawBackground();
+    }
 
     /// <summary>Replaces the whole text; the new text counts as saved.</summary>
     public void Load(string text, string? filePath = null)

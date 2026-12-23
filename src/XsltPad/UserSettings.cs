@@ -6,6 +6,9 @@ namespace XsltPad;
 /// <summary>What the program remembers until the next start.</summary>
 public sealed class UserSettings
 {
+    public const double SmallestFontSize = 8;
+    public const double LargestFontSize = 40;
+
     private const int MaximumRecentFiles = 10;
 
     private static readonly string FilePath = Path.Combine(
@@ -25,6 +28,12 @@ public sealed class UserSettings
     public bool WordWrap { get; set; }
 
     public bool ShowBlocks { get; set; } = true;
+
+    public bool ProposeWhileTyping { get; set; } = true;
+
+    public bool CloseTags { get; set; } = true;
+
+    public bool IndentWhileTyping { get; set; } = true;
 
     public bool RunWhileTyping { get; set; }
 

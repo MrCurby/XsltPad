@@ -48,6 +48,11 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="ToolTip.Placement" Value="Right" />
     </Style>
+    <!-- A setting that is switched on. -->
+    <Style Selector="StackPanel.rail > Button.on">
+      <Setter Property="Background" Value="{DynamicResource ButtonPressedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
     <Style Selector="Border.area">
       <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
@@ -154,20 +159,8 @@
           <Button Classes="quiet" ToolTip.Tip="More" Click="OnMoreClick">
             <Path Classes="icon" Data="{StaticResource MoreIcon}" />
           </Button>
-          <Button Classes="quiet" ToolTip.Tip="View">
-            <Path Classes="icon" Data="{StaticResource TextSizeIcon}" />
-            <Button.Flyout>
-              <MenuFlyout Placement="RightEdgeAlignedBottom" Opening="OnViewMenuOpening">
-                <MenuItem x:Name="SystemThemeItem" Header="System theme" ToggleType="Radio" Click="OnThemeClick" />
-                <MenuItem x:Name="LightThemeItem" Header="Light" Tag="Light" ToggleType="Radio" Click="OnThemeClick" />
-                <MenuItem x:Name="DarkThemeItem" Header="Dark" Tag="Dark" ToggleType="Radio" Click="OnThemeClick" />
-                <Separator />
-                <MenuItem x:Name="WordWrapItem" Header="Wrap long lines" ToggleType="CheckBox" Click="OnWordWrapClick" />
-                <MenuItem x:Name="ShowBlocksItem" Header="Show blocks" ToggleType="CheckBox" Click="OnShowBlocksClick" />
-                <MenuItem Header="Larger text" InputGesture="Ctrl+OemPlus" Click="OnLargerTextClick" />
-                <MenuItem Header="Smaller text" InputGesture="Ctrl+OemMinus" Click="OnSmallerTextClick" />
-              </MenuFlyout>
-            </Button.Flyout>
+          <Button Classes="quiet" ToolTip.Tip="Settings (Ctrl+,)" Click="OnSettingsClick">
+            <Path Classes="icon" Data="{StaticResource SettingsIcon}" />
           </Button>
         </StackPanel>
         <StackPanel Classes="rail" Spacing="4">
@@ -185,6 +178,10 @@
           </Button>
           <Button Classes="quiet" ToolTip.Tip="Comment (Ctrl+K)" Click="OnCommentClick">
             <Path Classes="icon" Data="{StaticResource CommentIcon}" />
+          </Button>
+          <Button x:Name="ShowBlocksButton" Classes="quiet" ToolTip.Tip="Block lines (Ctrl+B)"
+                  Click="OnShowBlocksClick">
+            <Path Classes="icon" Data="{StaticResource BlocksIcon}" />
           </Button>
           <Button Classes="quiet" ToolTip.Tip="Parameters" Click="OnParametersClick">
             <Path Classes="icon" Data="{StaticResource ParametersIcon}" />

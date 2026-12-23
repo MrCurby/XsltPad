@@ -5,6 +5,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
+using AvaloniaEdit.Indentation;
 
 namespace XsltPad.Editing;
 
@@ -20,13 +21,25 @@ public sealed class CompletionAssistant
     public CompletionAssistant(TextEditor editor)
     {
         this.editor = editor;
-        editor.TextArea.IndentationStrategy = new LineIndenter();
+        IndentsWhileTyping = true;
         editor.TextArea.TextEntering += OnTextEntering;
         editor.TextArea.TextEntered += OnTextEntered;
         editor.TextArea.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
     public bool IsStylesheet { get; set; }
+
+    /// <summary>Otherwise proposals appear only with Tab or Ctrl+Space.</summary>
+    public bool ProposesWhileTyping { get; set; } = true;
+
+    public bool ClosesTags { get; set; } = true;
+
+    /// <summary>Otherwise a new line is indented like the one before.</summary>
+    public bool IndentsWhileTyping
+    {
+        get => editor.TextArea.IndentationStrategy is LineIndenter;
+        set => editor.TextArea.IndentationStrategy = value ? new LineIndenter() : new DefaultIndentationStrategy();
+    }
 
     /// <summary>Gives the XML input, whose names are offered in the expressions of a stylesheet.</summary>
     public Func<string> InputDocument { get; set; } = () => "";
@@ -95,7 +108,7 @@ public sealed class CompletionAssistant
             return;
         }
 
-        if (enteredText[0] is '<' or '/')
+        if (IndentsWhileTyping && enteredText[0] is ('<' or '/'))
         {
             Apply(SmartIndentation.TagBegun(editor.Text, editor.CaretOffset));
         }
@@ -104,7 +117,7 @@ public sealed class CompletionAssistant
         switch (enteredText[0])
         {
             case '>':
-                if (XmlCompletion.MissingEndTag(editor.Text, caret) is { } endTag)
+                if (ClosesTags && XmlCompletion.MissingEndTag(editor.Text, caret) is { } endTag)
                 {
                     editor.Document.Insert(caret, endTag);
                     editor.CaretOffset = caret;
@@ -113,10 +126,12 @@ public sealed class CompletionAssistant
                 break;
             case '/' when caret > 1 && editor.Document.GetCharAt(caret - 2) == '<':
             case '<' or ' ' or '$' or '@' or '"':
-                ShowProposals();
-                break;
             case var character when proposalWindow is null && char.IsLetter(character) && IsFirstLetterOfWord(caret):
-                ShowProposals();
+                if (ProposesWhileTyping)
+                {
+                    ShowProposals();
+                }
+
                 break;
         }
     }
@@ -141,14 +156,17 @@ public sealed class CompletionAssistant
         {
             string text = editor.Text;
             int caret = editor.CaretOffset;
-            eventArguments.Handled = eventArguments.Key switch
+            TextEdit? indentation = eventArguments.Key switch
             {
-                Key.Tab => Apply(SmartIndentation.Tab(text, caret)) || CompleteWord() || GoToNextField(),
-                Key.Back => Apply(SmartIndentation.Backspace(text, caret)),
-                Key.Delete => Apply(SmartIndentation.Delete(text, caret)),
-                Key.Enter => Apply(SmartIndentation.Enter(text, caret)),
-                _ => false,
+                _ when !IndentsWhileTyping => null,
+                Key.Tab => SmartIndentation.Tab(text, caret),
+                Key.Back => SmartIndentation.Backspace(text, caret),
+                Key.Delete => SmartIndentation.Delete(text, caret),
+                Key.Enter => SmartIndentation.Enter(text, caret),
+                _ => null,
             };
+            eventArguments.Handled =
+                Apply(indentation) || (eventArguments.Key == Key.Tab && (CompleteWord() || GoToNextField()));
         }
     }
 

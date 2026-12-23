@@ -75,10 +75,11 @@
       <StreamGeometry x:Key="FindIcon">M11,7 A4,4 0 1 1 3,7 A4,4 0 1 1 11,7 Z M10,10 L13.5,13.5</StreamGeometry>
       <StreamGeometry x:Key="FormatIcon">M2,3.5 H14 M5,6.5 H14 M5,9.5 H14 M2,12.5 H14</StreamGeometry>
       <StreamGeometry x:Key="CommentIcon">M2.5,3 H13.5 V11 H7 L4,13.6 V11 H2.5 Z</StreamGeometry>
+      <StreamGeometry x:Key="BlocksIcon">M2,2.5 H10 M2,13.5 H10 M3.5,5 V11 M7,6 H14 M7,10 H14</StreamGeometry>
       <StreamGeometry x:Key="ParametersIcon">M2,5 H7 M12,5 H14 M2,11 H4 M9,11 H14 M12,5 A2.5,2.5 0 1 1 7,5 A2.5,2.5 0 1 1 12,5 Z M9,11 A2.5,2.5 0 1 1 4,11 A2.5,2.5 0 1 1 9,11 Z</StreamGeometry>
       <StreamGeometry x:Key="XPathIcon">M3,13 L8,3 M8.5,13 L13.5,3</StreamGeometry>
       <StreamGeometry x:Key="MoreIcon">M3,8 H3.6 M7.7,8 H8.3 M12.4,8 H13</StreamGeometry>
-      <StreamGeometry x:Key="TextSizeIcon">M1.5,13 L5.5,3 L9.5,13 M2.9,9.5 H8.1 M10.5,13 L12.7,7.5 L14.9,13 M11.3,11.1 H14.1</StreamGeometry>
+      <StreamGeometry x:Key="SettingsIcon">M6.7,3.2 L6.8,1.3 L9.2,1.3 L9.3,3.2 L10.5,3.6 L11.9,2.4 L13.6,4.1 L12.4,5.5 L12.8,6.7 L14.7,6.8 L14.7,9.2 L12.8,9.3 L12.4,10.5 L13.6,11.9 L11.9,13.6 L10.5,12.4 L9.3,12.8 L9.2,14.7 L6.8,14.7 L6.7,12.8 L5.5,12.4 L4.1,13.6 L2.4,11.9 L3.6,10.5 L3.2,9.3 L1.3,9.2 L1.3,6.8 L3.2,6.7 L3.6,5.5 L2.4,4.1 L4.1,2.4 L5.5,3.6 Z M10.2,8 A2.2,2.2 0 1 1 5.8,8 A2.2,2.2 0 1 1 10.2,8 Z</StreamGeometry>
       <StreamGeometry x:Key="LayoutIcon">M4,2.5 H12 A1.5,1.5 0 0 1 13.5,4 V12 A1.5,1.5 0 0 1 12,13.5 H4 A1.5,1.5 0 0 1 2.5,12 V4 A1.5,1.5 0 0 1 4,2.5 Z M8.5,2.5 V13.5 M8.5,8 H13.5</StreamGeometry>
       <StreamGeometry x:Key="GripIcon">M6,4 H6.1 M10,4 H10.1 M6,8 H6.1 M10,8 H10.1 M6,12 H6.1 M10,12 H10.1</StreamGeometry>
       <StreamGeometry x:Key="AddIcon">M8,3 V13 M3,8 H13</StreamGeometry>
