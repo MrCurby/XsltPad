@@ -44,6 +44,7 @@ public static class ChoiceDialog
                 IsDefault = choice == choices[0],
                 IsCancel = choice == choices[^1],
             };
+            button.Classes.Add(button.IsDefault ? "accent" : "quiet");
             button.Click += (_, _) => dialog.Close(choice);
             buttons.Children.Add(button);
         }

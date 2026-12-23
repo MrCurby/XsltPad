@@ -3,43 +3,80 @@
         xmlns:local="using:XsltPad"
         x:Class="XsltPad.MainWindow"
         Title="XsltPad"
-        Width="1280" Height="800" MinWidth="700" MinHeight="450"
+        Width="1280" Height="800" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen">
-  <DockPanel>
-    <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button x:Name="RunButton" Classes="accent" Content="▶ Run" ToolTip.Tip="F5" Click="OnRunClick" />
-        <Button x:Name="StopButton" Content="Stop" ToolTip.Tip="Shift+F5" IsEnabled="False" Click="OnStopClick" />
-        <CheckBox x:Name="RunWhileTypingBox" Content="Run while typing" Margin="8,0" />
-        <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.7" />
+  <DockPanel Margin="12">
+    <DockPanel DockPanel.Dock="Top" Margin="2,0,2,10">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" />
+        <TextBlock x:Name="StatusText" Classes="secondary" VerticalAlignment="Center" />
       </StackPanel>
-    </Border>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Name="RunButton" Classes="accent" Padding="16,7" ToolTip.Tip="F5" Click="OnRunClick">
+          <StackPanel>
+            <Path Classes="icon filled" Data="{StaticResource RunIcon}" />
+            <TextBlock Text="Run" FontWeight="SemiBold" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="StopButton" Classes="quiet" ToolTip.Tip="Shift+F5" IsEnabled="False" Click="OnStopClick">
+          <StackPanel>
+            <Path Classes="icon filled" Data="{StaticResource StopIcon}" />
+            <TextBlock Text="Stop" />
+          </StackPanel>
+        </Button>
+        <ToggleSwitch x:Name="RunWhileTypingSwitch" OnContent="Run while typing" OffContent="Run while typing"
+                      Margin="8,0" VerticalAlignment="Center" />
+      </StackPanel>
+    </DockPanel>
 
-    <Grid ColumnDefinitions="*,5,*" RowDefinitions="*,5,140">
+    <Grid ColumnDefinitions="*,8,*" RowDefinitions="*,8,140">
       <local:DocumentPane x:Name="StylesheetPane" Heading="XSLT" FileExtension="xsl" />
-      <GridSplitter Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Grid.Column="1" ResizeDirection="Columns" />
-      <Grid Grid.Column="2" RowDefinitions="*,5,*">
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="*,8,*">
         <local:DocumentPane x:Name="XmlInputPane" Heading="XML input" />
-        <GridSplitter Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Grid.Row="1" ResizeDirection="Rows" />
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
         <local:DocumentPane x:Name="OutputPane" Grid.Row="2" Heading="XML output" IsReadOnly="True" />
       </Grid>
-      <GridSplitter Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Grid.Row="1" Grid.ColumnSpan="3" ResizeDirection="Rows" />
-      <DockPanel Grid.Row="2" Grid.ColumnSpan="3">
-        <TextBlock DockPanel.Dock="Top" Text="Messages" FontWeight="SemiBold" Margin="8,4" />
-        <ListBox x:Name="MessageList" Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="local:MessageRow">
-              <DockPanel>
-                <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityBrush}"
-                           FontWeight="SemiBold" Width="70" />
-                <TextBlock Text="{Binding Place}" Width="150" Opacity="0.7" />
-                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-              </DockPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" ResizeDirection="Rows" />
+      <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Messages" FontWeight="SemiBold" Margin="14,10,14,6" />
+          <Panel>
+            <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="14,2" />
+            <ListBox x:Name="MessageList" Background="Transparent" Padding="6,0,6,6"
+                     Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="CornerRadius" Value="6" />
+                  <Setter Property="Padding" Value="8,5" />
+                </Style>
+                <Style Selector="Ellipse.error">
+                  <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
+                </Style>
+                <Style Selector="Ellipse.warning">
+                  <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                </Style>
+                <Style Selector="Ellipse.information">
+                  <Setter Property="Fill" Value="{DynamicResource InformationBrush}" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:MessageRow">
+                  <DockPanel>
+                    <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                             Classes.error="{Binding IsError}"
+                             Classes.warning="{Binding IsWarning}"
+                             Classes.information="{Binding IsInformation}" />
+                    <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" Margin="8,0,0,0" Width="70" />
+                    <TextBlock Text="{Binding Place}" Classes="secondary" Width="130" />
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>

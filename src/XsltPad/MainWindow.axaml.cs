@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Threading;
 using XsltPad.Transformation;
 
@@ -23,7 +25,7 @@ public partial class MainWindow : Window
 
         StylesheetPane.TextChanged += OnDocumentChanged;
         XmlInputPane.TextChanged += OnDocumentChanged;
-        RunWhileTypingBox.IsCheckedChanged += OnDocumentChanged;
+        RunWhileTypingSwitch.IsCheckedChanged += OnDocumentChanged;
         typingPauseTimer.Tick += async (_, _) =>
         {
             typingPauseTimer.Stop();
@@ -84,7 +86,7 @@ public partial class MainWindow : Window
         using var cancellation = new CancellationTokenSource();
         runningTransformation = cancellation;
         StopButton.IsEnabled = true;
-        StatusText.Text = "Running…";
+        ShowStatus("Running…", "WarningBrush");
         var stopwatch = Stopwatch.StartNew();
         try
         {
@@ -99,11 +101,11 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Stopped";
+            ShowStatus("Stopped", "SecondaryTextBrush");
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
         {
-            StatusText.Text = $"Could not start: {exception.Message}";
+            ShowStatus($"Could not start: {exception.Message}", "ErrorBrush");
         }
         finally
         {
@@ -115,20 +117,28 @@ public partial class MainWindow : Window
     private void ShowResult(TransformResult result, long milliseconds)
     {
         MessageList.ItemsSource = result.Messages.Select(message => new MessageRow(message)).ToList();
+        NoMessagesText.IsVisible = result.Messages.Count == 0;
         if (result.Output is null)
         {
-            StatusText.Text = "Failed";
+            ShowStatus("Failed", "ErrorBrush");
             OutputPane.Note = OutputPane.Text.Length > 0 ? "from the last successful run" : null;
             return;
         }
 
-        StatusText.Text = $"Done in {milliseconds} ms";
+        ShowStatus($"Done in {milliseconds} ms", "SuccessBrush");
         OutputPane.Note = null;
         // Setting the text scrolls to the top, so it is left alone when nothing changed.
         if (OutputPane.Text != result.Output)
         {
             OutputPane.Load(result.Output);
         }
+    }
+
+    private void ShowStatus(string text, string dotBrushName)
+    {
+        StatusText.Text = text;
+        // Bound instead of set, so that the color follows a change of the theme.
+        StatusDot[!Shape.FillProperty] = new DynamicResourceExtension(dotBrushName);
     }
 
     private void Stop()
@@ -157,7 +167,7 @@ public partial class MainWindow : Window
     private void OnDocumentChanged(object? sender, EventArgs eventArguments)
     {
         typingPauseTimer.Stop();
-        if (RunWhileTypingBox.IsChecked == true)
+        if (RunWhileTypingSwitch.IsChecked == true)
         {
             typingPauseTimer.Start();
         }

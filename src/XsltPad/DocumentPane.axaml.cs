@@ -1,8 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Rendering;
 
 namespace XsltPad;
 
@@ -19,6 +22,10 @@ public partial class DocumentPane : UserControl
         // Namespaces look like links, but nobody wants to open them.
         Editor.Options.EnableHyperlinks = false;
         Editor.Options.EnableEmailHyperlinks = false;
+        Editor.Options.HighlightCurrentLine = true;
+        TextView textView = Editor.TextArea.TextView;
+        textView[!TextView.CurrentLineBackgroundProperty] = new DynamicResourceExtension("CurrentLineBrush");
+        textView.CurrentLineBorder = new Pen(Brushes.Transparent);
         Editor.TextChanged += (_, _) =>
         {
             UpdateFileName();

@@ -1,4 +1,3 @@
-using Avalonia.Media;
 using XsltPad.Transformation;
 
 namespace XsltPad;
@@ -16,14 +15,11 @@ public sealed record MessageRow(TransformMessage Message)
             _ => "Message",
         };
 
-    // Readable on light and dark backgrounds.
-    public IBrush SeverityBrush =>
-        Message.Severity switch
-        {
-            MessageSeverity.Error => Brushes.IndianRed,
-            MessageSeverity.Warning => Brushes.DarkOrange,
-            _ => Brushes.SteelBlue,
-        };
+    public bool IsError => Message.Severity == MessageSeverity.Error;
+
+    public bool IsWarning => Message.Severity == MessageSeverity.Warning;
+
+    public bool IsInformation => Message.Severity == MessageSeverity.Information;
 
     public string Place
     {
