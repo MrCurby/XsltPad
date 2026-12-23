@@ -15,6 +15,7 @@ Windows, Linux and macOS.
 - Sets stylesheet parameters (`xsl:param`) and tries XPath expressions on the input
 - Opens files by drag and drop, remembers recent files, keeps the encoding of the XML declaration
 - Stops endless stylesheets without losing your work
+- Shows where elements open and close: lines along each element, and marked tags around the cursor
 - Light and dark theme, text size and line wrapping
 
 | Shortcut | Action |

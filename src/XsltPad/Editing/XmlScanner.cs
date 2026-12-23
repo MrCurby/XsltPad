@@ -25,6 +25,9 @@ public readonly record struct XmlToken(
     bool IsComplete = true
 );
 
+/// <summary>The tags of an element that is not empty.</summary>
+public readonly record struct XmlElementTags(XmlToken StartTag, XmlToken EndTag);
+
 /// <summary>Splits XML into tokens. Unlike a parser it copes with half-written documents.</summary>
 public static class XmlScanner
 {
@@ -43,8 +46,16 @@ public static class XmlScanner
     }
 
     /// <summary>The start tags that are still open after the last token, outermost first.</summary>
-    public static List<XmlToken> OpenElements(IEnumerable<XmlToken> tokens)
+    public static List<XmlToken> OpenElements(IEnumerable<XmlToken> tokens) => MatchTags(tokens).OpenElements;
+
+    /// <summary>The elements that have both tags, in the order in which they end.</summary>
+    public static List<XmlElementTags> Elements(IEnumerable<XmlToken> tokens) => MatchTags(tokens).Elements;
+
+    private static (List<XmlElementTags> Elements, List<XmlToken> OpenElements) MatchTags(
+        IEnumerable<XmlToken> tokens
+    )
     {
+        var elements = new List<XmlElementTags>();
         var openElements = new List<XmlToken>();
         foreach (XmlToken token in tokens.Where(token => token.IsComplete))
         {
@@ -57,12 +68,13 @@ public static class XmlScanner
                 int startTagIndex = openElements.FindLastIndex(element => element.Name == token.Name);
                 if (startTagIndex >= 0)
                 {
+                    elements.Add(new XmlElementTags(openElements[startTagIndex], token));
                     openElements.RemoveRange(startTagIndex, openElements.Count - startTagIndex);
                 }
             }
         }
 
-        return openElements;
+        return (elements, openElements);
     }
 
     public static bool IsNameCharacter(char character) =>

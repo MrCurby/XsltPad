@@ -23,6 +23,8 @@ public sealed class UserSettings
 
     public bool WordWrap { get; set; }
 
+    public bool ShowBlocks { get; set; } = true;
+
     public bool RunWhileTyping { get; set; }
 
     public double WindowWidth { get; set; } = 1280;

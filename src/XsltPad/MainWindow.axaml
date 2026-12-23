@@ -160,6 +160,7 @@
                 <MenuItem x:Name="DarkThemeItem" Header="Dark" Tag="Dark" ToggleType="Radio" Click="OnThemeClick" />
                 <Separator />
                 <MenuItem x:Name="WordWrapItem" Header="Wrap long lines" ToggleType="CheckBox" Click="OnWordWrapClick" />
+                <MenuItem x:Name="ShowBlocksItem" Header="Show blocks" ToggleType="CheckBox" Click="OnShowBlocksClick" />
                 <MenuItem Header="Larger text" InputGesture="Ctrl+OemPlus" Click="OnLargerTextClick" />
                 <MenuItem Header="Smaller text" InputGesture="Ctrl+OemMinus" Click="OnSmallerTextClick" />
               </MenuFlyout>

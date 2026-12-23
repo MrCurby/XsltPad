@@ -74,6 +74,7 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
         Opened += async (_, _) =>
         {
+            FitIntoScreen();
             CurrentTab.Pane.GoTo(1, 1);
             await RunAsync();
         };
@@ -83,6 +84,27 @@ public partial class MainWindow : Window
     private StylesheetTab CurrentTab => (StylesheetTab)TabList.SelectedItem!;
 
     private bool RunsWhileTyping => RunWhileTypingButton.IsChecked == true;
+
+    /// <summary>Otherwise the title bar could be out of reach on a small screen.</summary>
+    private void FitIntoScreen()
+    {
+        if (WindowState != WindowState.Normal || Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+
+        PixelSize available = screen.WorkingArea.Size;
+        var size = PixelSize.FromSize(FrameSize ?? ClientSize, screen.Scaling);
+        if (size.Width <= available.Width && size.Height <= available.Height)
+        {
+            return;
+        }
+
+        var frame = (FrameSize ?? ClientSize) - ClientSize;
+        Width = Math.Min(Width, available.Width / screen.Scaling - frame.Width);
+        Height = Math.Min(Height, available.Height / screen.Scaling - frame.Height);
+        Position = screen.WorkingArea.Position;
+    }
 
     /// <summary>Leaves room for the window buttons, which lie on top of the title bar.</summary>
     private void UpdateTitleBarMargin() =>
@@ -146,6 +168,7 @@ public partial class MainWindow : Window
             FileOpener = OpenStylesheetAsync,
             TextSize = settings.FontSize,
             WordWrap = settings.WordWrap,
+            ShowBlocks = settings.ShowBlocks,
         };
         SetUpPane(pane);
         pane.TextChanged += (_, _) =>
@@ -291,6 +314,7 @@ public partial class MainWindow : Window
         {
             pane.TextSize = settings.FontSize;
             pane.WordWrap = settings.WordWrap;
+            pane.ShowBlocks = settings.ShowBlocks;
         }
     }
 
@@ -731,6 +755,7 @@ public partial class MainWindow : Window
         LightThemeItem.IsChecked = settings.Theme == "Light";
         DarkThemeItem.IsChecked = settings.Theme == "Dark";
         WordWrapItem.IsChecked = settings.WordWrap;
+        ShowBlocksItem.IsChecked = settings.ShowBlocks;
     }
 
     private void OnThemeButtonClick(object? sender, RoutedEventArgs eventArguments)
@@ -748,6 +773,12 @@ public partial class MainWindow : Window
     private void OnWordWrapClick(object? sender, RoutedEventArgs eventArguments)
     {
         settings.WordWrap = !settings.WordWrap;
+        ApplyTextSettings();
+    }
+
+    private void OnShowBlocksClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        settings.ShowBlocks = !settings.ShowBlocks;
         ApplyTextSettings();
     }
 

@@ -1,4 +1,5 @@
 using System.Xml;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -21,6 +22,7 @@ public partial class DocumentPane : UserControl
 {
     private static readonly XmlFoldingStrategy FoldingStrategy = new() { ShowAttributesWhenFolded = true };
 
+    private readonly BlockRenderer blockRenderer = new();
     private readonly CompletionAssistant completionAssistant;
     private readonly ErrorLineRenderer errorLineRenderer = new();
     private readonly FoldingManager foldingManager;
@@ -42,6 +44,7 @@ public partial class DocumentPane : UserControl
         Editor.TextArea[!TextArea.SelectionBrushProperty] = new DynamicResourceExtension("SelectedTextBrush");
         textView.CurrentLineBorder = new Pen(Brushes.Transparent);
         textView.BackgroundRenderers.Add(errorLineRenderer);
+        textView.BackgroundRenderers.Add(blockRenderer);
         completionAssistant = new CompletionAssistant(Editor);
         foldingManager = FoldingManager.Install(Editor.TextArea);
         foldingTimer.Tick += (_, _) =>
@@ -52,7 +55,12 @@ public partial class DocumentPane : UserControl
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DropEvent, OnDrop, RoutingStrategies.Tunnel);
-        Editor.TextArea.Caret.PositionChanged += (_, _) => CaretMoved?.Invoke(this, EventArgs.Empty);
+        Editor.TextArea.Caret.PositionChanged += (_, _) =>
+        {
+            blockRenderer.CaretOffset = Editor.CaretOffset;
+            RedrawBackground();
+            CaretMoved?.Invoke(this, EventArgs.Empty);
+        };
         Editor.TextChanged += (_, _) =>
         {
             foldingTimer.Stop();
@@ -60,8 +68,8 @@ public partial class DocumentPane : UserControl
             UpdateFileName();
             TextChanged?.Invoke(this, EventArgs.Empty);
         };
-        ActualThemeVariantChanged += (_, _) => UpdateHighlighting();
-        UpdateHighlighting();
+        ActualThemeVariantChanged += (_, _) => UpdateColors();
+        UpdateColors();
     }
 
     public event EventHandler? TextChanged;
@@ -128,6 +136,16 @@ public partial class DocumentPane : UserControl
         set => Editor.WordWrap = value;
     }
 
+    /// <summary>Whether to show where elements open and close.</summary>
+    public bool ShowBlocks
+    {
+        set
+        {
+            blockRenderer.IsEnabled = value;
+            RedrawBackground();
+        }
+    }
+
     /// <summary>For the output: it cannot be edited or opened, only saved.</summary>
     public bool IsReadOnly
     {
@@ -181,7 +199,7 @@ public partial class DocumentPane : UserControl
     public void MarkErrorLines(IEnumerable<int> lineNumbers)
     {
         errorLineRenderer.LineNumbers = lineNumbers.ToHashSet();
-        Editor.TextArea.TextView.InvalidateLayer(errorLineRenderer.Layer);
+        RedrawBackground();
     }
 
     public void Format()
@@ -419,9 +437,21 @@ public partial class DocumentPane : UserControl
         FileNameChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void UpdateHighlighting() =>
+    private void UpdateColors()
+    {
         Editor.SyntaxHighlighting =
             ActualThemeVariant == ThemeVariant.Dark ? XmlHighlighting.Dark : XmlHighlighting.Light;
+        blockRenderer.LineBrush = ThemeBrush("BlockLineBrush");
+        blockRenderer.CurrentLineBrush = ThemeBrush("AccentBrush");
+        blockRenderer.CurrentTagBrush = ThemeBrush("BlockTagBrush");
+        RedrawBackground();
+    }
+
+    // From the application, because the pane does not see its resources before it is shown.
+    private IBrush? ThemeBrush(string name) =>
+        Application.Current!.TryGetResource(name, ActualThemeVariant, out object? brush) ? (IBrush?)brush : null;
+
+    private void RedrawBackground() => Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
 
     private async void OnOpenClick(object? sender, RoutedEventArgs eventArguments) => await OpenAsync();
 
