@@ -1,0 +1,58 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      AVALONIA_TELEMETRY_OPTOUT: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test tests/XsltPad.Tests
+
+      - name: Build the version for PCs without .NET
+        run: dotnet publish src/XsltPad -c Release -r win-x64 --self-contained -p:DebugType=none -o publish
+
+      - name: Start it and take a screenshot
+        shell: powershell
+        run: |
+          Remove-Item publish/*.pdb
+          $application = Start-Process publish/XsltPad.exe -PassThru
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$pwd/screenshot.png")
+          $application.Refresh()
+          if ($application.HasExited) { throw "XsltPad ended with exit code $($application.ExitCode)" }
+          if ($application.MainWindowTitle -ne "XsltPad") { throw "The window did not open" }
+          $application.CloseMainWindow() | Out-Null
+          if (-not $application.WaitForExit(10000)) { throw "The window did not close" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: screenshot.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XsltPad-windows
+          path: publish
+          retention-days: 30
