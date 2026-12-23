@@ -92,6 +92,7 @@ public partial class DocumentPane : UserControl
         Editor.TemplateApplied += (_, _) => SetUpFindBar();
         // Before the editor selects the word.
         textView.AddHandler(PointerPressedEvent, OnTextPointerPressed, RoutingStrategies.Tunnel);
+        textView.PointerMoved += OnTextPointerMoved;
         ActualThemeVariantChanged += (_, _) => UpdateColors();
         UpdateFileName();
         UpdateColors();
@@ -129,6 +130,11 @@ public partial class DocumentPane : UserControl
 
     /// <summary>Opens the given file somewhere else, instead of replacing the text of this pane.</summary>
     public Func<string, Task>? FileOpener { get; set; }
+
+    /// <summary>
+    /// Jumps to the definition of what is used at the given offset; false when nothing is used there.
+    /// </summary>
+    public Func<int, bool>? DefinitionOpener { get; set; }
 
     /// <summary>The bar with the heading, with which the pane can be dragged.</summary>
     public Control DragHandle => Header;
@@ -252,6 +258,12 @@ public partial class DocumentPane : UserControl
         Editor.TextArea.Focus();
     }
 
+    public void GoTo(int offset)
+    {
+        TextLocation location = Editor.Document.GetLocation(Math.Min(offset, Editor.Document.TextLength));
+        GoTo(location.Line, location.Column);
+    }
+
     /// <summary>Jumps between the opening and the closing tag of the element around the caret.</summary>
     public void GoToMatchingTag() => GoToMatchingTag(Editor.CaretOffset);
 
@@ -259,8 +271,16 @@ public partial class DocumentPane : UserControl
     {
         if (XmlScanner.FindMatchingTag(Text, offset) is { } tagOffset)
         {
-            TextLocation location = Editor.Document.GetLocation(tagOffset);
-            GoTo(location.Line, location.Column);
+            GoTo(tagOffset);
+        }
+    }
+
+    /// <summary>Jumps to where the variable, function or template at the caret is defined.</summary>
+    public void GoToDefinition()
+    {
+        if (DefinitionOpener?.Invoke(Editor.CaretOffset) != true)
+        {
+            ActionFailed?.Invoke(this, "Put the cursor on a variable, function or template");
         }
     }
 
@@ -590,7 +610,11 @@ public partial class DocumentPane : UserControl
     private async void OnSaveAsClick(object? sender, RoutedEventArgs eventArguments) =>
         await SaveAsync(askForPath: true);
 
-    private void OnMoreMenuOpening(object? sender, EventArgs eventArguments) => FillRecentFiles(RecentFilesItem);
+    private void OnMoreMenuOpening(object? sender, EventArgs eventArguments)
+    {
+        FillRecentFiles(RecentFilesItem);
+        DefinitionItem.IsVisible = DefinitionOpener is not null;
+    }
 
     private void OnFileMenuOpening(object? sender, EventArgs eventArguments)
     {
@@ -626,21 +650,46 @@ public partial class DocumentPane : UserControl
 
     private void OnTextPointerPressed(object? sender, PointerPressedEventArgs eventArguments)
     {
-        TextView textView = Editor.TextArea.TextView;
-        KeyModifiers commandKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        PointerPoint point = eventArguments.GetCurrentPoint(textView);
         if (
-            point.Properties.IsLeftButtonPressed
-            && eventArguments.KeyModifiers == commandKey
-            && textView.GetPosition(point.Position + textView.ScrollOffset) is { } position
-            && Editor.Document.GetOffset(position.Location) is var offset
-            && XmlScanner.IsInTagWithPartner(Text, offset)
+            !eventArguments.GetCurrentPoint(this).Properties.IsLeftButtonPressed
+            || FindLinkOffset(eventArguments) is not { } offset
         )
         {
-            eventArguments.Handled = true;
+            return;
+        }
+
+        eventArguments.Handled = true;
+        if (DefinitionOpener?.Invoke(offset) != true)
+        {
             GoToMatchingTag(offset);
         }
     }
+
+    private void OnTextPointerMoved(object? sender, PointerEventArgs eventArguments) =>
+        Editor.TextArea.TextView.Cursor =
+            FindLinkOffset(eventArguments) is null ? null : new Cursor(StandardCursorType.Hand);
+
+    /// <returns>The offset under the pointer when a click with Ctrl there jumps somewhere, or null.</returns>
+    private int? FindLinkOffset(PointerEventArgs eventArguments)
+    {
+        TextView textView = Editor.TextArea.TextView;
+        KeyModifiers commandKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        if (
+            eventArguments.KeyModifiers != commandKey
+            || textView.GetPosition(eventArguments.GetPosition(textView) + textView.ScrollOffset) is not { } position
+        )
+        {
+            return null;
+        }
+
+        int offset = Editor.Document.GetOffset(position.Location);
+        bool isLink =
+            (DefinitionOpener is not null && DefinitionFinder.ReferenceAt(Text, offset) is not null)
+            || XmlScanner.IsInTagWithPartner(Text, offset);
+        return isLink ? offset : null;
+    }
+
+    private void OnDefinitionClick(object? sender, RoutedEventArgs eventArguments) => GoToDefinition();
 
     private void OnGoToLineClick(object? sender, RoutedEventArgs eventArguments) => ShowGoToLine();
 

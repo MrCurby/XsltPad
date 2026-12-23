@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace XsltPad.Editing;
 
 public enum XmlTokenKind
@@ -25,11 +27,14 @@ public readonly record struct XmlToken(
     bool IsComplete = true
 );
 
+/// <param name="ValueStart">Offset of the first character between the quotes.</param>
+public readonly record struct XmlAttribute(string Name, string Value, int ValueStart);
+
 /// <summary>The tags of an element that is not empty.</summary>
 public readonly record struct XmlElementTags(XmlToken StartTag, XmlToken EndTag);
 
 /// <summary>Splits XML into tokens. Unlike a parser it copes with half-written documents.</summary>
-public static class XmlScanner
+public static partial class XmlScanner
 {
     public static List<XmlToken> Scan(string text)
     {
@@ -44,6 +49,17 @@ public static class XmlScanner
 
         return tokens;
     }
+
+    /// <param name="tag">The text of a tag; it may be unfinished.</param>
+    /// <param name="tagStart">Offset of the tag in the document.</param>
+    public static IEnumerable<XmlAttribute> Attributes(string tag, int tagStart = 0) =>
+        Attribute()
+            .Matches(tag)
+            .Select(match => new XmlAttribute(
+                match.Groups["name"].Value,
+                match.Groups["value"].Value,
+                tagStart + match.Groups["value"].Index
+            ));
 
     /// <summary>The start tags that are still open after the last token, outermost first.</summary>
     public static List<XmlToken> OpenElements(IEnumerable<XmlToken> tokens) => MatchTags(tokens).OpenElements;
@@ -207,4 +223,7 @@ public static class XmlScanner
 
     private static bool StartsWith(string text, int offset, string expected) =>
         string.CompareOrdinal(text, offset, expected, 0, expected.Length) == 0;
+
+    [GeneratedRegex("""(?<=\s)(?<name>[^\s="'<>/]+)\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)')""")]
+    private static partial Regex Attribute();
 }

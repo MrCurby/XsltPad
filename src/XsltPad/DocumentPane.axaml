@@ -23,6 +23,8 @@
               <MenuItem Header="Comment" InputGesture="Ctrl+K" Click="OnCommentClick" />
               <MenuItem Header="Find" InputGesture="Ctrl+F" Click="OnFindClick" />
               <MenuItem Header="Replace" InputGesture="Ctrl+H" Click="OnReplaceClick" />
+              <MenuItem x:Name="DefinitionItem" Header="Go to definition" InputGesture="F12"
+                        Click="OnDefinitionClick" />
               <MenuItem Header="Go to matching tag" InputGesture="Ctrl+M" Click="OnMatchingTagClick" />
               <MenuItem Header="Go to line" InputGesture="Ctrl+G" Click="OnGoToLineClick" />
               <Separator />

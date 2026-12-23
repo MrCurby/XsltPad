@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using XsltPad.Editing;
 using XsltPad.Layout;
 using XsltPad.Transformation;
 
@@ -265,6 +266,7 @@ public partial class MainWindow : Window
                 IsSourceFile(path) ? "This file is open as stylesheet or input. Choose another one." : null,
         };
         var tab = new StylesheetTab(pane, outputPane);
+        pane.DefinitionOpener = offset => GoToDefinition(pane, offset);
         outputPane.NewFilePath = () => ProposeOutputPath(tab);
         outputPane.FilePathChanged += (_, _) => RememberOutputFile(tab);
         Workspace.AddHandle(WorkspaceArea.Output, outputPane.DragHandle);
@@ -374,9 +376,68 @@ public partial class MainWindow : Window
         TabList.SelectedItem = tab;
     }
 
+    private StylesheetTab? FindTab(string path) =>
+        tabs.FirstOrDefault(tab => path.Equals(tab.FilePath, StringComparison.OrdinalIgnoreCase));
+
+    /// <returns>Whether something is used at the offset that is defined elsewhere.</returns>
+    private bool GoToDefinition(DocumentPane pane, int offset)
+    {
+        if (DefinitionFinder.ReferenceAt(pane.Text, offset) is not { } reference)
+        {
+            return false;
+        }
+
+        var finder = new DefinitionFinder(ReadStylesheet, tabs.Select(tab => tab.FilePath).OfType<string>().ToList());
+        if (finder.Find(pane.Text, pane.FilePath, reference) is { } definition)
+        {
+            _ = ShowDefinitionAsync(pane, definition);
+        }
+        else
+        {
+            ShowStatus($"Not found: {reference.Name}", isFailure: true);
+        }
+
+        return true;
+    }
+
+    private async Task ShowDefinitionAsync(DocumentPane pane, Definition definition)
+    {
+        if (definition.FilePath is { } path && definition.FilePath != pane.FilePath)
+        {
+            await OpenStylesheetAsync(path);
+            if (FindTab(path) != CurrentTab)
+            {
+                return;
+            }
+
+            pane = CurrentTab.StylesheetPane;
+        }
+
+        // Later, because a pane that has just become visible cannot scroll yet.
+        Dispatcher.UIThread.Post(() => pane.GoTo(definition.Offset), DispatcherPriority.Background);
+    }
+
+    /// <summary>Open stylesheets as they are in the editor, with the changes that are not saved.</summary>
+    private string? ReadStylesheet(string path)
+    {
+        if (FindTab(path) is { } tab)
+        {
+            return tab.StylesheetPane.Text;
+        }
+
+        try
+        {
+            return XmlTextFile.Read(path);
+        }
+        catch (Exception exception) when (XmlTextFile.IsFileProblem(exception))
+        {
+            return null;
+        }
+    }
+
     private async Task OpenStylesheetAsync(string path)
     {
-        StylesheetTab? openTab = tabs.FirstOrDefault(tab => tab.FilePath == path);
+        StylesheetTab? openTab = FindTab(path);
         if (openTab is not null)
         {
             TabList.SelectedItem = openTab;
@@ -892,6 +953,7 @@ public partial class MainWindow : Window
             (Key.F, var modifiers) when modifiers == commandKey => () => ActivePane.ShowFind(),
             (Key.H, var modifiers) when modifiers == commandKey => () => ActivePane.ShowFind(withReplace: true),
             (Key.G, var modifiers) when modifiers == commandKey => ActivePane.ShowGoToLine,
+            (Key.F12, KeyModifiers.None) => ActivePane.GoToDefinition,
             (Key.M, var modifiers) when modifiers == commandKey => ActivePane.GoToMatchingTag,
             (Key.K, var modifiers) when modifiers == commandKey => ActivePane.ToggleComment,
             (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => ActivePane.Format,

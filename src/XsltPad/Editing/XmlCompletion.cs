@@ -155,7 +155,7 @@ public static partial class XmlCompletion
         Match unfinishedAttribute = UnfinishedAttribute().Match(tagText);
         if (!unfinishedAttribute.Success)
         {
-            HashSet<string> usedAttributes = [.. AttributeName().Matches(tagText).Select(match => match.Groups["name"].Value)];
+            HashSet<string> usedAttributes = [.. XmlScanner.Attributes(tagText).Select(attribute => attribute.Name)];
             return AttributeNames(text, tag, isStylesheet)
                 .Where(name => !usedAttributes.Contains(name))
                 .Select(name => new CompletionProposal(name, name + "=\"\"", CaretFromEnd: 1));
@@ -217,8 +217,8 @@ public static partial class XmlCompletion
             .Scan(inputDocument)
             .Where(token => token.Kind is XmlTokenKind.StartTag or XmlTokenKind.EmptyElementTag);
         IEnumerable<string> names = isAttribute
-            ? tags.SelectMany(tag => AttributeName().Matches(inputDocument[tag.Start..tag.End]))
-                .Select(match => match.Groups["name"].Value)
+            ? tags.SelectMany(tag => XmlScanner.Attributes(inputDocument[tag.Start..tag.End]))
+                .Select(attribute => attribute.Name)
                 .Where(name => !name.StartsWith("xmlns"))
             : tags.Select(tag => tag.Name);
         return names.Distinct().Order(StringComparer.Ordinal);
@@ -235,8 +235,8 @@ public static partial class XmlCompletion
         return XmlScanner
             .Scan(text)
             .Where(token => token.Name == tag.Name && token.Start != tag.Start && token.Kind != XmlTokenKind.EndTag)
-            .SelectMany(token => AttributeName().Matches(text[token.Start..token.End]))
-            .Select(match => match.Groups["name"].Value)
+            .SelectMany(token => XmlScanner.Attributes(text[token.Start..token.End]))
+            .Select(attribute => attribute.Name)
             .Distinct()
             .Order(StringComparer.Ordinal);
     }
@@ -253,9 +253,6 @@ public static partial class XmlCompletion
         """^<[^\s"'>]*(?:\s+[^\s=]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s+(?<name>[^\s=]+)\s*=\s*(?:"(?<value>[^"]*)|'(?<value>[^']*))$"""
     )]
     private static partial Regex UnfinishedAttribute();
-
-    [GeneratedRegex("""(?<=\s)(?<name>[^\s="'<>/]+)\s*=\s*(?:"[^"]*"|'[^']*')""")]
-    private static partial Regex AttributeName();
 
     [GeneratedRegex("""<xsl:template\s[^>]*?\bname\s*=\s*["'](?<name>[^"']+)["']""")]
     private static partial Regex TemplateName();

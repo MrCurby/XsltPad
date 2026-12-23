@@ -33,6 +33,7 @@ Windows, Linux and macOS.
 | Ctrl+F / Ctrl+H | Find / replace |
 | Ctrl+Shift+F | Format |
 | Ctrl+K | Comment or uncomment |
+| F12 / Ctrl+click on a use | Go to the definition of a variable, function, template, key or attribute set, also in other files |
 | Ctrl+M / Ctrl+click on a tag | Jump between opening and closing tag |
 | Ctrl+G | Go to line |
 | Ctrl+L | Next layout |
