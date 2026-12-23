@@ -39,6 +39,9 @@ jobs:
           $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
           $picture.Save("$pwd/screenshot.png")
+          $encoded = New-Object System.IO.MemoryStream
+          $picture.Save($encoded, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          [Convert]::ToBase64String($encoded.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { "SHOT:$_" }
           $application.Refresh()
           if ($application.HasExited) { throw "XsltPad ended with exit code $($application.ExitCode)" }
           if ($application.MainWindowTitle -ne "XsltPad") { throw "The window did not open" }
