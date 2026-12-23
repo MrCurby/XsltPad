@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
-<!-- The colors are set in XmlHighlighting.cs, because they depend on the light or dark theme. -->
+<!-- The colors are set in XmlHighlighting.cs, because they depend on the theme and the settings. -->
 <SyntaxDefinition name="XSLT" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
   <Color name="Comment" />
   <Color name="Declaration" />
   <Color name="CharacterData" />
   <Color name="Element" />
-  <Color name="XsltElement" fontWeight="bold" />
+  <Color name="XsltElement" />
   <Color name="AttributeName" fontWeight="normal" />
   <Color name="AttributeValue" fontWeight="normal" />
   <Color name="Entity" />

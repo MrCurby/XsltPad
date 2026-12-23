@@ -27,6 +27,7 @@ public partial class DocumentPane : UserControl
     private readonly CompletionAssistant completionAssistant;
     private readonly ErrorLineRenderer errorLineRenderer = new();
     private readonly FoldingManager foldingManager;
+    private EditorColors editorColors;
     private readonly DispatcherTimer foldingTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
     /// <summary>Two writes at the same time would block each other.</summary>
@@ -194,7 +195,8 @@ public partial class DocumentPane : UserControl
         completionAssistant.ProposesWhileTyping = settings.ProposeWhileTyping;
         completionAssistant.ClosesTags = settings.CloseTags;
         completionAssistant.IndentsWhileTyping = settings.IndentWhileTyping;
-        RedrawBackground();
+        editorColors = settings.EditorColors;
+        UpdateColors();
     }
 
     /// <summary>Replaces the whole text; the new text counts as saved.</summary>
@@ -588,8 +590,9 @@ public partial class DocumentPane : UserControl
 
     private void UpdateColors()
     {
-        Editor.SyntaxHighlighting =
-            ActualThemeVariant == ThemeVariant.Dark ? XmlHighlighting.Dark : XmlHighlighting.Light;
+        bool isDark = ActualThemeVariant == ThemeVariant.Dark;
+        Editor.SyntaxHighlighting = XmlHighlighting.Definition(editorColors, isDark);
+        Editor.Foreground = XmlHighlighting.TextBrush(editorColors, isDark);
         Editor.SearchPanel?.SetSearchResultsBrush(ThemeBrush("FoundTextBrush"));
         blockRenderer.LineBrush = ThemeBrush("BlockLineBrush");
         blockRenderer.CurrentLineBrush = ThemeBrush("AccentBrush");

@@ -23,6 +23,8 @@ public sealed class UserSettings
     /// <summary>"Light", "Dark", or null to follow the system.</summary>
     public string? Theme { get; set; }
 
+    public EditorColors EditorColors { get; set; } = EditorColors.Calm;
+
     public double FontSize { get; set; } = 13;
 
     public bool WordWrap { get; set; }

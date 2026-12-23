@@ -9,15 +9,15 @@
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <!-- Editors, and the bars around them. -->
-          <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#FBFCFC" />
-          <SolidColorBrush x:Key="OutputBackgroundBrush" Color="#F3F7F6" />
-          <SolidColorBrush x:Key="BarBackgroundBrush" Color="#EAF0F0" />
+          <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#F6F8F8" />
+          <SolidColorBrush x:Key="OutputBackgroundBrush" Color="#F0F4F4" />
+          <SolidColorBrush x:Key="BarBackgroundBrush" Color="#E2E9E9" />
           <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="ControlBorderBrush" Color="#93A5A8" />
-          <SolidColorBrush x:Key="LineBrush" Color="#D5DFDF" />
-          <SolidColorBrush x:Key="PrimaryTextBrush" Color="#17262B" />
+          <SolidColorBrush x:Key="LineBrush" Color="#CFDADA" />
+          <SolidColorBrush x:Key="PrimaryTextBrush" Color="#26373D" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#566870" />
-          <SolidColorBrush x:Key="LineNumberBrush" Color="#8B9BA0" />
+          <SolidColorBrush x:Key="LineNumberBrush" Color="#8899A0" />
           <SolidColorBrush x:Key="AccentBrush" Color="#0B7A75" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="FailureBrush" Color="#B4323D" />
@@ -73,6 +73,16 @@
           <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="SelectedTextBrush" />
           <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="SelectedTextBrush" />
           <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundSelected" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundSelectedPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundSelectedPressed" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ToggleButtonForeground" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ComboBoxForeground" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TextControlForeground" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="PrimaryTextBrush" />
           <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="PrimaryTextBrush" />
           <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="PrimaryTextBrush" />
           <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="PrimaryTextBrush" />
@@ -146,6 +156,16 @@
           <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="SelectedTextBrush" />
           <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="SelectedTextBrush" />
           <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundSelected" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundSelectedPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundSelectedPressed" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ToggleButtonForeground" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ComboBoxForeground" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TextControlForeground" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="PrimaryTextBrush" />
           <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="PrimaryTextBrush" />
           <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="PrimaryTextBrush" />
           <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="PrimaryTextBrush" />

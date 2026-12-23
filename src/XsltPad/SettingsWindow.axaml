@@ -46,6 +46,10 @@
           <TextBlock Text="Theme" />
         </DockPanel>
         <DockPanel>
+          <ComboBox x:Name="EditorColorsBox" DockPanel.Dock="Right" Width="130" VerticalAlignment="Center" />
+          <TextBlock Text="Text colors" />
+        </DockPanel>
+        <DockPanel>
           <NumericUpDown x:Name="TextSizeBox" DockPanel.Dock="Right" Width="130" VerticalAlignment="Center"
                          Increment="1" FormatString="0" />
           <TextBlock Text="Text size" />

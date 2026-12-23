@@ -26,6 +26,11 @@ public partial class SettingsWindow : Window
         ThemeBox.SelectionChanged += (_, _) =>
             Change(() => settings.Theme = (string?)((ComboBoxItem)ThemeBox.SelectedItem!).Tag);
 
+        EditorColorsBox.ItemsSource = Enum.GetValues<EditorColors>();
+        EditorColorsBox.SelectedItem = settings.EditorColors;
+        EditorColorsBox.SelectionChanged += (_, _) =>
+            Change(() => settings.EditorColors = (EditorColors)EditorColorsBox.SelectedItem!);
+
         TextSizeBox.Minimum = (decimal)UserSettings.SmallestFontSize;
         TextSizeBox.Maximum = (decimal)UserSettings.LargestFontSize;
         TextSizeBox.Value = (decimal)settings.FontSize;

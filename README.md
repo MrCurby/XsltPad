@@ -20,7 +20,7 @@ Windows, Linux and macOS.
 - Shows Git changes, commits, pushes, pulls and switches branches (needs [Git](https://git-scm.com))
 - The output is an editable document, too; give it a new or existing file, and F5 writes to it
 - Arrange the window as you like: pick a layout from the menu or drag a pane by its dots
-- Light and dark theme; text size, line wrapping and the help while typing are in the settings
+- Light and dark theme; text colors (calm, colorful or strong), text size, line wrapping and the help while typing are in the settings
 
 | Shortcut | Action |
 |---|---|
