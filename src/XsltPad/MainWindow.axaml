@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:XsltPad"
+        xmlns:git="using:XsltPad.Git"
         xmlns:layout="using:XsltPad.Layout"
         x:Class="XsltPad.MainWindow"
         Title="XsltPad"
@@ -141,6 +142,13 @@
 
     <DockPanel DockPanel.Dock="Bottom" Height="34" Margin="10,0,12,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="16">
+        <Button x:Name="BranchButton" Classes="quiet" Padding="8,3" VerticalAlignment="Center" ToolTip.Tip="Git"
+                IsVisible="False" Click="OnGitClick">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon" Data="{StaticResource BranchIcon}" />
+            <TextBlock x:Name="BranchText" FontSize="12.5" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <TextBlock x:Name="CaretText" Classes="secondary" FontSize="12.5" VerticalAlignment="Center" />
         <TextBlock x:Name="EncodingText" Classes="secondary" FontSize="12.5" VerticalAlignment="Center" />
         <ToggleButton x:Name="RunWhileTypingButton" ToolTip.Tip="Run while typing" Padding="10,3" FontSize="12.5"
@@ -188,6 +196,9 @@
           </Button>
           <Button Classes="quiet" ToolTip.Tip="XPath" Click="OnXPathClick">
             <Path Classes="icon" Data="{StaticResource XPathIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="Git" Click="OnGitClick">
+            <Path Classes="icon" Data="{StaticResource BranchIcon}" />
           </Button>
         </StackPanel>
       </DockPanel>
@@ -282,6 +293,10 @@
                 <ListBox x:Name="XPathResultList" Background="Transparent" Margin="0,4,0,0"
                          FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" />
               </DockPanel>
+            </TabItem>
+
+            <TabItem x:Name="GitTab" Header="Git">
+              <git:GitPanel x:Name="GitChanges" />
             </TabItem>
           </TabControl>
           <Border x:Name="ToolsHandle" Classes="handle">

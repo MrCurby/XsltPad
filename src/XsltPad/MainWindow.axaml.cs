@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         Workspace.AddArea(WorkspaceArea.Tools, ToolsArea, ToolsHandle);
         Workspace.CurrentLayout = settings.Layout is { IsComplete: true } layout ? layout : LayoutTemplates.Standard;
         FillLayoutMenu();
+        SetUpGit();
         focusedPane = XmlInputPane;
         TabList.ItemsSource = tabs;
         if (!TryLoad(XmlInputPane, settings.LastInput))
@@ -159,7 +160,11 @@ public partial class MainWindow : Window
 
         pane.TextChanged += OnDocumentChanged;
         pane.ActionFailed += (_, text) => ShowStatus(text, isFailure: true);
-        pane.FilePathChanged += (_, _) => UserSettings.AddRecentFile(pane.RecentFiles, pane.FilePath!);
+        pane.FilePathChanged += async (_, _) =>
+        {
+            UserSettings.AddRecentFile(pane.RecentFiles, pane.FilePath!);
+            await ShowRepositoryAsync();
+        };
     }
 
     private StylesheetTab AddTab()
@@ -288,7 +293,54 @@ public partial class MainWindow : Window
         NoParametersText.IsVisible = CurrentTab.ParameterRows.Count == 0;
         ShowResult(CurrentTab);
         OnDocumentChanged(this, EventArgs.Empty);
+        _ = ShowRepositoryAsync();
     }
+
+    private void SetUpGit()
+    {
+        GitChanges.SaveFiles = SaveFilesInAsync;
+        GitChanges.ReloadFiles = async folder =>
+        {
+            foreach (DocumentPane pane in PanesWithFilesIn(folder))
+            {
+                await pane.ReloadAsync();
+            }
+        };
+        GitChanges.SummaryChanged += (_, _) =>
+        {
+            BranchButton.IsVisible = GitChanges.Summary is not null;
+            BranchText.Text = GitChanges.Summary;
+        };
+        // Other programs may have changed something in the meantime.
+        Activated += async (_, _) => await GitChanges.RefreshAsync();
+    }
+
+    private Task ShowRepositoryAsync() =>
+        GitChanges.ShowRepositoryOfAsync(CurrentTab.FilePath ?? XmlInputPane.FilePath);
+
+    private async Task<bool> SaveFilesInAsync(string folder)
+    {
+        foreach (DocumentPane pane in PanesWithFilesIn(folder).Where(pane => pane.HasUnsavedChanges))
+        {
+            if (!await pane.SaveAsync())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private List<DocumentPane> PanesWithFilesIn(string folder) =>
+        tabs.Select(tab => tab.Pane)
+            .Append(XmlInputPane)
+            .Where(pane =>
+                pane.FilePath is not null
+                && Path.GetRelativePath(folder, pane.FilePath) is var relativePath
+                && !Path.IsPathRooted(relativePath)
+                && relativePath.Split(Path.DirectorySeparatorChar)[0] != ".."
+            )
+            .ToList();
 
     private void ShowCaret()
     {
@@ -738,6 +790,8 @@ public partial class MainWindow : Window
         // The box appears only after the tab has been laid out.
         Dispatcher.UIThread.Post(() => XPathBox.Focus(), DispatcherPriority.Background);
     }
+
+    private void OnGitClick(object? sender, RoutedEventArgs eventArguments) => GitTab.IsSelected = true;
 
     private void OnMessageTapped(object? sender, TappedEventArgs eventArguments) => GoToSelectedMessage();
 

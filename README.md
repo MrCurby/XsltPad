@@ -17,6 +17,7 @@ Windows, Linux and macOS.
 - Opens files by drag and drop, remembers recent files, keeps the encoding of the XML declaration
 - Stops endless stylesheets without losing your work
 - Shows where elements open and close: lines along each element, and marked tags around the cursor
+- Shows Git changes, commits, pushes, pulls and switches branches (needs [Git](https://git-scm.com))
 - Arrange the window as you like: pick a layout from the menu or drag a pane by its dots
 - Light and dark theme; text size, line wrapping and the help while typing are in the settings
 

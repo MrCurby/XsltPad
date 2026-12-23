@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:git="using:XsltPad.Git"
+             xmlns:edit="using:AvaloniaEdit"
+             x:Class="XsltPad.Git.GitPanel">
+  <Panel>
+    <TextBlock x:Name="NoRepositoryText" Classes="secondary" Margin="18,6" TextWrapping="Wrap" />
+    <DockPanel x:Name="RepositoryPanel" Margin="18,2,14,10" IsVisible="False">
+      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6" ItemSpacing="4" LineSpacing="4">
+        <ComboBox x:Name="BranchBox" Width="140" Height="30" ToolTip.Tip="Branch"
+                  SelectionChanged="OnBranchSelected" />
+        <Button x:Name="NewBranchButton" Classes="quiet" ToolTip.Tip="New branch">
+          <Path Classes="icon" Data="{StaticResource AddIcon}" />
+          <Button.Flyout>
+            <Flyout Opened="OnNewBranchOpened">
+              <TextBox x:Name="NewBranchBox" PlaceholderText="Name, then Enter" Width="200"
+                       KeyDown="OnNewBranchKeyDown" />
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <Button Classes="quiet" ToolTip.Tip="Get changes from the server" Click="OnPullClick">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon" Data="{StaticResource PullIcon}" />
+            <TextBlock x:Name="PullText" Text="Pull" />
+          </StackPanel>
+        </Button>
+        <Button Classes="quiet" ToolTip.Tip="Send commits to the server" Click="OnPushClick">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon" Data="{StaticResource PushIcon}" />
+            <TextBlock x:Name="PushText" Text="Push" />
+          </StackPanel>
+        </Button>
+        <TextBlock x:Name="ActionText" Classes="secondary" Margin="6,0" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+      <Grid x:Name="ContentGrid">
+        <DockPanel x:Name="CommitPanel">
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="0,6,0,0">
+            <Button x:Name="CommitButton" Classes="accent" Content="Commit" ToolTip.Tip="Ctrl+Enter"
+                    Click="OnCommitClick" />
+            <Button x:Name="CommitAndPushButton" Classes="quiet" Padding="10,6" Content="Commit and push"
+                    Click="OnCommitAndPushClick" />
+          </StackPanel>
+          <TextBox x:Name="MessageBox" PlaceholderText="What did you change?" AcceptsReturn="True"
+                   TextWrapping="Wrap" MinHeight="30" VerticalContentAlignment="Top"
+                   TextChanged="OnMessageChanged" />
+        </DockPanel>
+        <Panel x:Name="ChangesPanel">
+          <TextBlock x:Name="NoChangesText" Classes="secondary" Text="No changes" Margin="8,4" />
+          <ListBox x:Name="ChangeList" Background="Transparent" SelectionChanged="OnChangeSelected"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="4,0" />
+              </Style>
+              <Style Selector="TextBlock.letter">
+                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+              </Style>
+              <Style Selector="TextBlock.new">
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+              </Style>
+              <Style Selector="TextBlock.lost">
+                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="git:GitChangeRow">
+                <DockPanel Background="Transparent" ToolTip.Tip="{Binding FullText}">
+                  <DockPanel.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Undo changes" IsEnabled="{Binding CanUndo}" Click="OnUndoClick" />
+                    </ContextMenu>
+                  </DockPanel.ContextMenu>
+                  <CheckBox DockPanel.Dock="Left" MinWidth="0" Margin="0,0,4,0" Click="OnIncludedClick"
+                            IsChecked="{Binding IsIncluded, Mode=OneWay}" />
+                  <TextBlock DockPanel.Dock="Right" Classes="letter" Text="{Binding Letter}" FontWeight="SemiBold"
+                             Margin="8,0,2,0" VerticalAlignment="Center" ToolTip.Tip="{Binding Change.Kind}"
+                             Classes.new="{Binding IsNew}" Classes.lost="{Binding IsLost}" />
+                  <TextBlock DockPanel.Dock="Left" Text="{Binding FileName}" VerticalAlignment="Center" />
+                  <TextBlock Classes="secondary" Text="{Binding Folder}" FontSize="12" Margin="8,0,0,0"
+                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+        <Border x:Name="DifferencePanel" CornerRadius="6" ClipToBounds="True"
+                Background="{DynamicResource OutputBackgroundBrush}">
+          <edit:TextEditor x:Name="DifferenceView" IsReadOnly="True" Background="Transparent" Padding="6,4"
+                           FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12"
+                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+        </Border>
+      </Grid>
+    </DockPanel>
+  </Panel>
+</UserControl>

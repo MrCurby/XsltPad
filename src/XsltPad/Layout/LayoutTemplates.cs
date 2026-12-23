@@ -12,15 +12,15 @@ public static class LayoutTemplates
 
     public static IReadOnlyList<(string Name, WorkspaceLayout Layout)> All { get; } =
     [
-        ("Standard", SideBySide(0.55, Stacked(0.77, Stylesheet, Tools), Stacked(0.5, Input, Output))),
+        ("Standard", SideBySide(0.55, Stacked(0.7, Stylesheet, Tools), Stacked(0.5, Input, Output))),
         (
             "Side by side",
-            Stacked(0.77, SideBySide(0.36, Stylesheet, SideBySide(0.5, Input, Output)), Tools)
+            Stacked(0.7, SideBySide(0.36, Stylesheet, SideBySide(0.5, Input, Output)), Tools)
         ),
         ("Stacked", SideBySide(0.72, Stacked(0.4, Stylesheet, Stacked(0.5, Input, Output)), Tools)),
         (
             "Stylesheet on top",
-            Stacked(0.8, Stacked(0.55, Stylesheet, SideBySide(0.5, Input, Output)), Tools)
+            Stacked(0.74, Stacked(0.55, Stylesheet, SideBySide(0.5, Input, Output)), Tools)
         ),
         (
             "Large output",

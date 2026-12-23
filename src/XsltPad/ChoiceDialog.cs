@@ -8,7 +8,7 @@ namespace XsltPad;
 /// <summary>A small dialog with a text and one button per choice.</summary>
 public static class ChoiceDialog
 {
-    /// <summary>The first choice is the default (Enter), the last one cancels (Escape).</summary>
+    /// <summary>The first choice is the default (Enter); Escape chooses "Cancel", or the only choice.</summary>
     /// <returns>The chosen button text, or null when the dialog was closed.</returns>
     public static Task<string?> ShowAsync(Window owner, string text, params string[] choices)
     {
@@ -42,7 +42,7 @@ public static class ChoiceDialog
             {
                 Content = choice,
                 IsDefault = choice == choices[0],
-                IsCancel = choice == choices[^1],
+                IsCancel = choice == "Cancel" || choices.Length == 1,
             };
             button.Classes.Add(button.IsDefault ? "accent" : "quiet");
             button.Click += (_, _) => dialog.Close(choice);

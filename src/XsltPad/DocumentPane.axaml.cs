@@ -348,6 +348,27 @@ public partial class DocumentPane : UserControl
         }
     }
 
+    /// <summary>Shows what is in the file now, unless there are unsaved changes.</summary>
+    public async Task ReloadAsync()
+    {
+        try
+        {
+            string text = await XmlTextFile.ReadAsync(FilePath!);
+            if (!HasUnsavedChanges && text != Text)
+            {
+                int caret = Editor.CaretOffset;
+                double scrollOffset = Editor.VerticalOffset;
+                Load(text, FilePath);
+                Editor.CaretOffset = Math.Min(caret, text.Length);
+                Editor.ScrollToVerticalOffset(scrollOffset);
+            }
+        }
+        catch (Exception exception) when (XmlTextFile.IsFileProblem(exception))
+        {
+            // The file is gone; the text stays, so that it can be saved again.
+        }
+    }
+
     /// <returns>Whether the document is saved now.</returns>
     public async Task<bool> SaveAsync(bool askForPath = false)
     {
