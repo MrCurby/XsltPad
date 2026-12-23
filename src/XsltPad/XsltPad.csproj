@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Saxon has optional Java parts (such as its command line prompt) that are not included. -->
@@ -20,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="icon.ico" />
     <EmbeddedResource Include="XmlHighlighting.xshd" LogicalName="XmlHighlighting.xshd" />
     <EmbeddedResource Include="Examples/*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>

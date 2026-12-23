@@ -5,8 +5,9 @@
         xmlns:layout="using:XsltPad.Layout"
         x:Class="XsltPad.MainWindow"
         Title="XsltPad"
+        Icon="/icon.ico"
         Background="{DynamicResource BarBackgroundBrush}"
-        Width="1280" Height="800" MinWidth="760" MinHeight="480"
+        Width="1280" Height="800" MinWidth="760" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="46"
@@ -60,10 +61,17 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="ClipToBounds" Value="True" />
+      <!-- Room for the thicker frame of the active area, so that nothing moves. -->
+      <Setter Property="Padding" Value="1" />
+    </Style>
+    <Style Selector="Border.area.active">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Padding" Value="0" />
     </Style>
     <!-- For the areas without a heading. -->
     <Style Selector="Border.handle">
-      <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="4" />
       <Setter Property="Margin" Value="0,7,14,0" />
@@ -83,8 +91,12 @@
     <Border DockPanel.Dock="Top" Height="46" Background="Transparent"
             WindowDecorationProperties.ElementRole="TitleBar">
       <DockPanel x:Name="TitleBar">
-        <TextBlock DockPanel.Dock="Left" Text="X" Width="52" TextAlignment="Center" VerticalAlignment="Center"
-                   FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+        <Panel DockPanel.Dock="Left" Width="52">
+          <Path Classes="icon" StrokeThickness="2.4" Stroke="{DynamicResource AccentBrush}"
+                Data="{StaticResource LogoLeft}" />
+          <Path Classes="icon" StrokeThickness="2.4" Stroke="{DynamicResource PrimaryTextBrush}"
+                Data="{StaticResource LogoRight}" />
+        </Panel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0"
                     WindowDecorationProperties.ElementRole="User">
           <Button x:Name="RunButton" Classes="accent" ToolTip.Tip="F5" VerticalAlignment="Center"
@@ -153,7 +165,8 @@
         <TextBlock x:Name="EncodingText" Classes="secondary" FontSize="12.5" VerticalAlignment="Center" />
         <ToggleButton x:Name="RunWhileTypingButton" ToolTip.Tip="Run while typing" Padding="10,3" FontSize="12.5"
                       CornerRadius="11" VerticalAlignment="Center"
-                      Background="{DynamicResource ButtonPressedBrush}" IsCheckedChanged="OnRunWhileTypingChanged" />
+                      Background="Transparent" BorderThickness="1"
+                      BorderBrush="{DynamicResource ControlBorderBrush}" IsCheckedChanged="OnRunWhileTypingChanged" />
       </StackPanel>
       <Border x:Name="StatusBadge" CornerRadius="11" Padding="12,3" HorizontalAlignment="Left"
               VerticalAlignment="Center">
@@ -172,10 +185,10 @@
           </Button>
         </StackPanel>
         <StackPanel Classes="rail" Spacing="4">
-          <Button Classes="quiet" ToolTip.Tip="Open stylesheet (Ctrl+O)" Click="OnOpenClick">
+          <Button Classes="quiet" ToolTip.Tip="Open (Ctrl+O)" Click="OnOpenClick">
             <Path Classes="icon" Data="{StaticResource OpenIcon}" />
           </Button>
-          <Button Classes="quiet" ToolTip.Tip="Save stylesheet (Ctrl+S)" Click="OnSaveClick">
+          <Button Classes="quiet" ToolTip.Tip="Save (Ctrl+S)" Click="OnSaveClick">
             <Path Classes="icon" Data="{StaticResource SaveIcon}" />
           </Button>
           <Button Classes="quiet" ToolTip.Tip="Find (Ctrl+F)" Click="OnFindClick">
@@ -232,7 +245,6 @@
                          Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
                   <ListBox.Styles>
                     <Style Selector="ListBoxItem">
-                      <Setter Property="CornerRadius" Value="4" />
                       <Setter Property="Padding" Value="8,5" />
                     </Style>
                     <Style Selector="Ellipse.error">
@@ -248,7 +260,7 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="local:MessageRow">
                       <DockPanel>
-                        <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Top" Margin="0,5,0,0"
                                  ToolTip.Tip="{Binding Severity}"
                                  Classes.error="{Binding IsError}"
                                  Classes.warning="{Binding IsWarning}"
@@ -270,7 +282,7 @@
                   <ItemsControl x:Name="ParameterList" Margin="18,4">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="local:ParameterRow">
-                        <DockPanel Margin="0,2">
+                        <DockPanel Margin="0,3">
                           <TextBlock Text="{Binding Parameter.DisplayName}" Width="150" VerticalAlignment="Center"
                                      TextTrimming="CharacterEllipsis" />
                           <TextBox Text="{Binding Value}" PlaceholderText="{Binding Parameter.Hint}"

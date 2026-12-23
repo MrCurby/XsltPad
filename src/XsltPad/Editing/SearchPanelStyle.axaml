@@ -16,7 +16,7 @@
             <ColumnDefinition Width="1000*" MaxWidth="430" />
           </Grid.ColumnDefinitions>
           <Border Name="PART_Border" Grid.Column="1" Padding="6" CornerRadius="10" BorderThickness="1"
-                  Background="{DynamicResource BarBackgroundBrush}" BorderBrush="{DynamicResource LineBrush}"
+                  Background="{DynamicResource PopupBackgroundBrush}" BorderBrush="{DynamicResource LineBrush}"
                   BoxShadow="0 4 14 0 #30000000">
             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
               <ToggleButton Name="Expander" ToolTip.Tip="Replace (Ctrl+H)" Margin="0,0,4,0"
@@ -67,10 +67,6 @@
         </Grid>
       </ControlTemplate>
     </Setter>
-    <Style Selector="^ TextBox">
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="MinHeight" Value="30" />
-    </Style>
     <Style Selector="^ ToggleButton">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />

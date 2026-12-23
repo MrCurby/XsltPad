@@ -37,10 +37,10 @@
       <TextBlock x:Name="HeadingText" FontWeight="Medium" VerticalAlignment="Center" />
       <Button x:Name="FileButton" Classes="quiet" Padding="8,3" Margin="6,0,0,0" VerticalAlignment="Center"
               IsVisible="False">
-        <StackPanel Orientation="Horizontal" Spacing="2">
+        <DockPanel>
+          <Path DockPanel.Dock="Right" Classes="icon" Data="{StaticResource ChevronDownIcon}" Margin="2,0,0,0" />
           <TextBlock x:Name="FileButtonText" MaxWidth="220" TextTrimming="CharacterEllipsis" />
-          <Path Classes="icon" Data="{StaticResource ChevronDownIcon}" />
-        </StackPanel>
+        </DockPanel>
         <Button.Flyout>
           <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnFileMenuOpening">
             <MenuItem Header="New file" Click="OnSaveAsClick" />
@@ -51,7 +51,11 @@
           </MenuFlyout>
         </Button.Flyout>
       </Button>
-      <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
+      <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0,0,0" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
+      <Ellipse x:Name="UnsavedMark" Width="7" Height="7" Margin="8,0,0,0" VerticalAlignment="Center"
+               Fill="{DynamicResource AccentBrush}" ToolTip.Tip="Not saved" />
+      <TextBlock x:Name="NoteText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
                  TextTrimming="CharacterEllipsis" />
     </DockPanel>
     <edit:TextEditor x:Name="Editor"

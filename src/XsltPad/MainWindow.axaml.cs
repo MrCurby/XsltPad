@@ -9,6 +9,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using XsltPad.Layout;
 using XsltPad.Transformation;
 
@@ -23,7 +24,7 @@ public partial class MainWindow : Window
     private readonly TransformWorkerClient xpathWorkerClient = new();
     private readonly DispatcherTimer parameterTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly ObservableCollection<StylesheetTab> tabs = [];
-    private DocumentPane focusedPane;
+    private DocumentPane activePane;
     private CancellationTokenSource? runningXPath;
     private readonly DispatcherTimer typingPauseTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private CancellationTokenSource? runningTransformation;
@@ -51,9 +52,12 @@ public partial class MainWindow : Window
         Workspace.AddHandle(WorkspaceArea.Input, XmlInputPane.DragHandle);
         Workspace.AddHandle(WorkspaceArea.Tools, ToolsHandle);
         Workspace.CurrentLayout = settings.Layout is { IsComplete: true } layout ? layout : LayoutTemplates.Standard;
+        ActivateOnClick(StylesheetArea, () => CurrentTab.StylesheetPane);
+        ActivateOnClick(InputArea, () => XmlInputPane);
+        ActivateOnClick(OutputArea, () => CurrentTab.OutputPane);
         FillLayoutMenu();
         SetUpGit();
-        focusedPane = XmlInputPane;
+        activePane = XmlInputPane;
         TabList.ItemsSource = tabs;
         if (!TryLoad(XmlInputPane, settings.LastInput))
         {
@@ -105,6 +109,22 @@ public partial class MainWindow : Window
     private IEnumerable<DocumentPane> AllPanes =>
         tabs.SelectMany(tab => new[] { tab.StylesheetPane, tab.OutputPane }).Append(XmlInputPane);
 
+    /// <summary>The document on which the shortcuts and the buttons at the left work.</summary>
+    private DocumentPane ActivePane
+    {
+        get => activePane;
+        set
+        {
+            activePane.IsActive = false;
+            activePane = value;
+            activePane.IsActive = true;
+            StylesheetArea.Classes.Set("active", activePane == CurrentTab.StylesheetPane);
+            InputArea.Classes.Set("active", activePane == XmlInputPane);
+            OutputArea.Classes.Set("active", activePane == CurrentTab.OutputPane);
+            ShowCaret();
+        }
+    }
+
     private bool RunsWhileTyping => RunWhileTypingButton.IsChecked == true;
 
     /// <summary>Otherwise the title bar could be out of reach on a small screen.</summary>
@@ -153,11 +173,40 @@ public partial class MainWindow : Window
         return false;
     }
 
+    /// <summary>A click anywhere in an area makes its document the active one, also next to the text.</summary>
+    private void ActivateOnClick(Control area, Func<DocumentPane> findPane) =>
+        area.AddHandler(
+            PointerPressedEvent,
+            (_, eventArguments) =>
+            {
+                // Clicks in menus and other popups of the area arrive here, too.
+                if (eventArguments.Source is not Visual source || !area.IsVisualAncestorOf(source))
+                {
+                    return;
+                }
+
+                ActivePane = findPane();
+                if (!ActivePane.IsKeyboardFocusWithin)
+                {
+                    ActivePane.FocusEditor();
+                }
+            },
+            // After the button or the text that was clicked has taken the focus.
+            RoutingStrategies.Bubble,
+            handledEventsToo: true
+        );
+
+    private void ActivateStylesheet()
+    {
+        ActivePane = CurrentTab.StylesheetPane;
+        ActivePane.FocusEditor();
+    }
+
     private void SetUpPane(DocumentPane pane)
     {
         pane.CaretMoved += (_, _) =>
         {
-            if (pane == focusedPane)
+            if (pane == ActivePane)
             {
                 ShowCaret();
             }
@@ -165,11 +214,7 @@ public partial class MainWindow : Window
         // The editor marks the event as handled.
         pane.AddHandler(
             GotFocusEvent,
-            (_, _) =>
-            {
-                focusedPane = pane;
-                ShowCaret();
-            },
+            (_, _) => ActivePane = pane,
             handledEventsToo: true
         );
         pane.ActionFailed += (_, text) => ShowStatus(text, isFailure: true);
@@ -386,19 +431,19 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Saves the pane with the focus, and also the stylesheet and the input when they were changed:
+    /// Saves the active pane, and also the stylesheet and the input when they were changed:
     /// it is easy to miss that the last click was somewhere else.
     /// </summary>
     private async Task SaveAsync()
     {
-        List<DocumentPane> panes = new[] { CurrentTab.StylesheetPane, XmlInputPane, focusedPane }
+        List<DocumentPane> panes = new[] { CurrentTab.StylesheetPane, XmlInputPane, ActivePane }
             .Distinct()
-            .Where(pane => pane.HasUnsavedChanges && (pane.FilePath is not null || pane == focusedPane))
+            .Where(pane => pane.HasUnsavedChanges && (pane.FilePath is not null || pane == ActivePane))
             .ToList();
         if (panes.Count == 0)
         {
             // Nothing to save, or something without a file, for which this asks.
-            panes.Add(CurrentTab.HasUnsavedChanges ? CurrentTab.StylesheetPane : focusedPane);
+            panes.Add(CurrentTab.HasUnsavedChanges ? CurrentTab.StylesheetPane : ActivePane);
         }
 
         bool isSaved = true;
@@ -429,9 +474,7 @@ public partial class MainWindow : Window
             tab.OutputPane.IsVisible = tab == CurrentTab;
         }
 
-        focusedPane = CurrentTab.StylesheetPane;
-        CurrentTab.StylesheetPane.FocusEditor();
-        ShowCaret();
+        ActivateStylesheet();
         UpdateParameters();
         ParameterList.ItemsSource = CurrentTab.ParameterRows;
         NoParametersText.IsVisible = CurrentTab.ParameterRows.Count == 0;
@@ -487,9 +530,9 @@ public partial class MainWindow : Window
 
     private void ShowCaret()
     {
-        var (line, column) = focusedPane.CaretPosition;
+        var (line, column) = ActivePane.CaretPosition;
         CaretText.Text = $"Line {line}, column {column}";
-        EncodingText.Text = focusedPane.EncodingName;
+        EncodingText.Text = ActivePane.EncodingName;
     }
 
     private void ApplyTheme() =>
@@ -846,15 +889,16 @@ public partial class MainWindow : Window
             (Key.B, var modifiers) when modifiers == commandKey => ToggleBlocks,
             (Key.L, var modifiers) when modifiers == commandKey => () =>
                 Workspace.CurrentLayout = LayoutTemplates.After(Workspace.CurrentLayout),
-            (Key.H, var modifiers) when modifiers == commandKey => () => focusedPane.ShowFind(withReplace: true),
-            (Key.G, var modifiers) when modifiers == commandKey => focusedPane.ShowGoToLine,
-            (Key.M, var modifiers) when modifiers == commandKey => focusedPane.GoToMatchingTag,
-            (Key.K, var modifiers) when modifiers == commandKey => focusedPane.ToggleComment,
-            (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => focusedPane.Format,
-            (Key.O, var modifiers) when modifiers == commandKey => async () => await focusedPane.OpenAsync(),
+            (Key.F, var modifiers) when modifiers == commandKey => () => ActivePane.ShowFind(),
+            (Key.H, var modifiers) when modifiers == commandKey => () => ActivePane.ShowFind(withReplace: true),
+            (Key.G, var modifiers) when modifiers == commandKey => ActivePane.ShowGoToLine,
+            (Key.M, var modifiers) when modifiers == commandKey => ActivePane.GoToMatchingTag,
+            (Key.K, var modifiers) when modifiers == commandKey => ActivePane.ToggleComment,
+            (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => ActivePane.Format,
+            (Key.O, var modifiers) when modifiers == commandKey => async () => await ActivePane.OpenAsync(),
             (Key.S, var modifiers) when modifiers == commandKey => async () => await SaveAsync(),
             (Key.S, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => async () =>
-                ShowSaved(await focusedPane.SaveAsync(askForPath: true)),
+                ShowSaved(await ActivePane.SaveAsync(askForPath: true)),
             _ => null,
         };
         if (action is not null)
@@ -898,6 +942,11 @@ public partial class MainWindow : Window
         {
             await CloseTabAsync((StylesheetTab)((Control)sender!).DataContext!);
         }
+        else if (eventArguments.InitialPressMouseButton == MouseButton.Left)
+        {
+            // Also when the tab was already selected.
+            ActivateStylesheet();
+        }
     }
 
     private async void OnCloseTabClick(object? sender, RoutedEventArgs eventArguments) =>
@@ -920,23 +969,26 @@ public partial class MainWindow : Window
     private void OnNewClick(object? sender, RoutedEventArgs eventArguments) => OpenNewTab();
 
     private async void OnOpenClick(object? sender, RoutedEventArgs eventArguments) =>
-        await CurrentTab.StylesheetPane.OpenAsync();
+        await ActivePane.OpenAsync();
 
-    private async void OnSaveClick(object? sender, RoutedEventArgs eventArguments) =>
-        ShowSaved(await CurrentTab.StylesheetPane.SaveAsync());
+    private async void OnSaveClick(object? sender, RoutedEventArgs eventArguments) => await SaveAsync();
 
-    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.StylesheetPane.ShowFind();
+    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => ActivePane.ShowFind();
 
-    private void OnFormatClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.StylesheetPane.Format();
+    private void OnFormatClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        ActivePane.Format();
+        ActivePane.FocusEditor();
+    }
 
     private void OnCommentClick(object? sender, RoutedEventArgs eventArguments)
     {
-        CurrentTab.StylesheetPane.ToggleComment();
-        CurrentTab.StylesheetPane.FocusEditor();
+        ActivePane.ToggleComment();
+        ActivePane.FocusEditor();
     }
 
     private void OnMoreClick(object? sender, RoutedEventArgs eventArguments) =>
-        CurrentTab.StylesheetPane.ShowMoreMenu((Control)sender!);
+        ActivePane.ShowMoreMenu((Control)sender!);
 
     private void OnParametersClick(object? sender, RoutedEventArgs eventArguments) => ParametersTab.IsSelected = true;
 

@@ -38,8 +38,7 @@
     <Border Classes="group">
       <StackPanel>
         <DockPanel>
-          <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="130" Height="30"
-                    VerticalAlignment="Center" VerticalContentAlignment="Center">
+          <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="130" VerticalAlignment="Center">
             <ComboBoxItem Content="Like the system" />
             <ComboBoxItem Content="Light" Tag="Light" />
             <ComboBoxItem Content="Dark" Tag="Dark" />
@@ -47,8 +46,7 @@
           <TextBlock Text="Theme" />
         </DockPanel>
         <DockPanel>
-          <NumericUpDown x:Name="TextSizeBox" DockPanel.Dock="Right" Width="130" Height="30"
-                    VerticalAlignment="Center" VerticalContentAlignment="Center"
+          <NumericUpDown x:Name="TextSizeBox" DockPanel.Dock="Right" Width="130" VerticalAlignment="Center"
                          Increment="1" FormatString="0" />
           <TextBlock Text="Text size" />
         </DockPanel>

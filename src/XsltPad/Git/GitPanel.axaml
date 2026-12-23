@@ -7,7 +7,7 @@
     <TextBlock x:Name="NoRepositoryText" Classes="secondary" Margin="18,6" TextWrapping="Wrap" />
     <DockPanel x:Name="RepositoryPanel" Margin="18,2,14,10" IsVisible="False">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6" ItemSpacing="4" LineSpacing="4">
-        <ComboBox x:Name="BranchBox" Width="140" Height="30" ToolTip.Tip="Branch"
+        <ComboBox x:Name="BranchBox" Width="140" ToolTip.Tip="Branch"
                   SelectionChanged="OnBranchSelected" />
         <Button x:Name="NewBranchButton" Classes="quiet" ToolTip.Tip="New branch">
           <Path Classes="icon" Data="{StaticResource AddIcon}" />
@@ -51,7 +51,6 @@
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.Styles>
               <Style Selector="ListBoxItem">
-                <Setter Property="CornerRadius" Value="4" />
                 <Setter Property="Padding" Value="4,0" />
               </Style>
               <Style Selector="TextBlock.letter">

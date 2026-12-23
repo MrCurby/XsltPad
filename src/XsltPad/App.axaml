@@ -12,6 +12,8 @@
           <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#FBFCFC" />
           <SolidColorBrush x:Key="OutputBackgroundBrush" Color="#F3F7F6" />
           <SolidColorBrush x:Key="BarBackgroundBrush" Color="#EAF0F0" />
+          <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#93A5A8" />
           <SolidColorBrush x:Key="LineBrush" Color="#D5DFDF" />
           <SolidColorBrush x:Key="PrimaryTextBrush" Color="#17262B" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#566870" />
@@ -33,11 +35,54 @@
           <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
           <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+          <!-- The names with which the theme colors its controls. -->
+          <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="ToolTipBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="RepeatButtonBorderBrush" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="ToggleSwitchStrokeOff" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="RepeatButtonBorderBrushPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ScrollBarPanningThumbBackground" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="PrimaryTextBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#1B2830" />
           <SolidColorBrush x:Key="OutputBackgroundBrush" Color="#18242B" />
           <SolidColorBrush x:Key="BarBackgroundBrush" Color="#142026" />
+          <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#22323B" />
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#4C646E" />
           <SolidColorBrush x:Key="LineBrush" Color="#2B3C45" />
           <SolidColorBrush x:Key="PrimaryTextBrush" Color="#E5EEF0" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#97ABB2" />
@@ -63,11 +108,61 @@
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#06231F" />
           <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#06231F" />
           <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#06231F" />
+          <!-- The names with which the theme colors its controls. -->
+          <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="ToolTipBackground" ResourceKey="PopupBackgroundBrush" />
+          <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="RepeatButtonBorderBrush" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="ToggleSwitchStrokeOff" ResourceKey="ControlBorderBrush" />
+          <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="LineBrush" />
+          <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="RepeatButtonBorderBrushPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="SecondaryTextBrush" />
+          <StaticResource x:Key="ScrollBarPanningThumbBackground" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="LineNumberBrush" />
+          <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="ButtonHoverBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="SelectedTextBrush" />
+          <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="PrimaryTextBrush" />
+          <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="PrimaryTextBrush" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
       <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
       <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+      <Thickness x:Key="MenuFlyoutPresenterThemePadding">4</Thickness>
+      <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
+      <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">10,6</Thickness>
+      <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+      <Thickness x:Key="ComboBoxDropdownContentMargin">0</Thickness>
+
+      <!-- An X made of two angle brackets: what goes into the stylesheet, and what comes out. -->
+      <StreamGeometry x:Key="LogoLeft">M2.5,2.5 L7,8 L2.5,13.5</StreamGeometry>
+      <StreamGeometry x:Key="LogoRight">M13.5,2.5 L9,8 L13.5,13.5</StreamGeometry>
 
       <!-- All icons are drawn on a 16 x 16 grid. -->
       <StreamGeometry x:Key="RunIcon">M4,2 L13,8 L4,14 Z</StreamGeometry>
@@ -134,6 +229,42 @@
         <Setter Property="Background" Value="{DynamicResource ButtonPressedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
       </Style>
+      <Style Selector="^:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+      </Style>
+    </Style>
+    <!-- Where the keyboard is; as round as what it surrounds. -->
+    <Style Selector="Button, ToggleButton, ListBoxItem, TabItem, ComboBox">
+      <Setter Property="FocusAdorner">
+        <FocusAdornerTemplate>
+          <Border BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" CornerRadius="7" />
+        </FocusAdornerTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="CornerRadius" Value="6" />
+      <Style Selector="^:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
+      </Style>
+      <Style Selector="^:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectedTextBrush}" />
+      </Style>
+    </Style>
+    <Style Selector="ComboBoxItem">
+      <Setter Property="CornerRadius" Value="6" />
     </Style>
     <Style Selector="Path.icon">
       <Setter Property="Width" Value="16" />
@@ -155,11 +286,15 @@
     </Style>
 
     <Style Selector="completion|CompletionListBox">
-      <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource LineNumberBrush}" />
+      <Setter Property="Background" Value="{DynamicResource PopupBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Separator">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+      <Setter Property="Margin" Value="6,4" />
     </Style>
     <Style Selector="MenuItem">
       <Setter Property="CornerRadius" Value="6" />

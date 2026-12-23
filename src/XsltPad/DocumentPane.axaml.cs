@@ -32,7 +32,13 @@ public partial class DocumentPane : UserControl
     /// <summary>Two writes at the same time would block each other.</summary>
     private readonly SemaphoreSlim writing = new(1);
     private string fileExtension = "xml";
-    private string? note;
+
+    /// <summary>Whether the shortcuts work on this document; only then its current line is marked.</summary>
+    public bool IsActive
+    {
+        get => Editor.Options.HighlightCurrentLine;
+        set => Editor.Options.HighlightCurrentLine = value;
+    }
 
     public DocumentPane()
     {
@@ -42,10 +48,13 @@ public partial class DocumentPane : UserControl
         // Namespaces look like links, but nobody wants to open them.
         Editor.Options.EnableHyperlinks = false;
         Editor.Options.EnableEmailHyperlinks = false;
-        Editor.Options.HighlightCurrentLine = true;
         TextView textView = Editor.TextArea.TextView;
         textView[!TextView.CurrentLineBackgroundProperty] = new DynamicResourceExtension("CurrentLineBrush");
         Editor.TextArea[!TextArea.SelectionBrushProperty] = new DynamicResourceExtension("SelectedTextBrush");
+        Editor[!FoldingMargin.FoldingMarkerBrushProperty] = new DynamicResourceExtension("LineNumberBrush");
+        Editor[!FoldingMargin.FoldingMarkerBackgroundBrushProperty] = new DynamicResourceExtension("EditorBackgroundBrush");
+        Editor[!FoldingMargin.SelectedFoldingMarkerBrushProperty] = new DynamicResourceExtension("AccentBrush");
+        Editor[!FoldingMargin.SelectedFoldingMarkerBackgroundBrushProperty] = new DynamicResourceExtension("EditorBackgroundBrush");
         textView.CurrentLineBorder = new Pen(Brushes.Transparent);
         textView.BackgroundRenderers.Add(errorLineRenderer);
         textView.BackgroundRenderers.Add(blockRenderer);
@@ -161,12 +170,8 @@ public partial class DocumentPane : UserControl
     /// <summary>Short text shown next to the heading.</summary>
     public string? Note
     {
-        get => note;
-        set
-        {
-            note = value;
-            UpdateFileName();
-        }
+        get => NoteText.Text;
+        set => NoteText.Text = value;
     }
 
     public string? FilePath { get; private set; }
@@ -534,11 +539,9 @@ public partial class DocumentPane : UserControl
         string fileName = Path.GetFileName(FilePath) ?? "";
         FileButtonText.Text = FilePath is null ? "Choose file" : fileName;
         ToolTip.SetTip(FileButton, FilePath is null ? "Run writes to this file" : $"Run writes to {FilePath}");
-        string unsavedMark = HasUnsavedChanges ? "●" : "";
-        FileNameText.Text = string.Join(
-            "  ",
-            new[] { HasFileButton ? "" : fileName, unsavedMark, Note }.Where(part => !string.IsNullOrEmpty(part))
-        );
+        FileNameText.Text = fileName;
+        FileNameText.IsVisible = !HasFileButton && FilePath is not null;
+        UnsavedMark.IsVisible = HasUnsavedChanges;
         ToolTip.SetTip(FileNameText, FilePath);
         FileNameChanged?.Invoke(this, EventArgs.Empty);
     }
