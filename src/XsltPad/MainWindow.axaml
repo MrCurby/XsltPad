@@ -218,7 +218,8 @@
         <local:DocumentPane x:Name="XmlInputPane" Heading="Input" />
       </Border>
       <Border x:Name="OutputArea" Classes="area" Background="{DynamicResource OutputBackgroundBrush}">
-        <local:DocumentPane x:Name="OutputPane" Heading="Output" IsReadOnly="True" />
+        <!-- One pane per tab here, too. -->
+        <Panel x:Name="OutputPanes" />
       </Border>
       <Border x:Name="ToolsArea" Classes="area">
         <Panel>

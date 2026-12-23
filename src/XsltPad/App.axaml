@@ -24,6 +24,7 @@
           <SolidColorBrush x:Key="BlockLineBrush" Color="#BCCACB" />
           <SolidColorBrush x:Key="BlockTagBrush" Color="#260B7A75" />
           <SolidColorBrush x:Key="SelectedTextBrush" Color="#380B7A75" />
+          <SolidColorBrush x:Key="FoundTextBrush" Color="#50E8A317" />
           <SolidColorBrush x:Key="ButtonHoverBrush" Color="#160B7A75" />
           <SolidColorBrush x:Key="ButtonPressedBrush" Color="#2C0B7A75" />
           <SolidColorBrush x:Key="WarningBrush" Color="#C77700" />
@@ -49,6 +50,7 @@
           <SolidColorBrush x:Key="BlockLineBrush" Color="#40555E" />
           <SolidColorBrush x:Key="BlockTagBrush" Color="#4036B5A8" />
           <SolidColorBrush x:Key="SelectedTextBrush" Color="#5036B5A8" />
+          <SolidColorBrush x:Key="FoundTextBrush" Color="#50F0A340" />
           <SolidColorBrush x:Key="ButtonHoverBrush" Color="#18FFFFFF" />
           <SolidColorBrush x:Key="ButtonPressedBrush" Color="#28FFFFFF" />
           <SolidColorBrush x:Key="WarningBrush" Color="#F0A340" />
@@ -86,6 +88,9 @@
       <StreamGeometry x:Key="LayoutIcon">M4,2.5 H12 A1.5,1.5 0 0 1 13.5,4 V12 A1.5,1.5 0 0 1 12,13.5 H4 A1.5,1.5 0 0 1 2.5,12 V4 A1.5,1.5 0 0 1 4,2.5 Z M8.5,2.5 V13.5 M8.5,8 H13.5</StreamGeometry>
       <StreamGeometry x:Key="GripIcon">M6,4 H6.1 M10,4 H10.1 M6,8 H6.1 M10,8 H10.1 M6,12 H6.1 M10,12 H10.1</StreamGeometry>
       <StreamGeometry x:Key="AddIcon">M8,3 V13 M3,8 H13</StreamGeometry>
+      <StreamGeometry x:Key="ChevronDownIcon">M4.5,6.5 L8,10 L11.5,6.5</StreamGeometry>
+      <StreamGeometry x:Key="UpIcon">M8,13 V3 M4,7 L8,3 L12,7</StreamGeometry>
+      <StreamGeometry x:Key="DownIcon">M8,3 V13 M4,9 L8,13 L12,9</StreamGeometry>
       <StreamGeometry x:Key="CloseIcon">M4,4 L12,12 M12,4 L4,12</StreamGeometry>
       <StreamGeometry x:Key="MoonIcon">M13.5,9.5 A6,6 0 1 1 6.5,2.5 A4.8,4.8 0 0 0 13.5,9.5 Z</StreamGeometry>
       <StreamGeometry x:Key="SunIcon">M11,8 A3,3 0 1 1 5,8 A3,3 0 1 1 11,8 Z M8,1 V2.5 M8,13.5 V15 M1,8 H2.5 M13.5,8 H15 M3,3 L4.1,4.1 M11.9,11.9 L13,13 M3,13 L4.1,11.9 M11.9,4.1 L13,3</StreamGeometry>
@@ -100,6 +105,7 @@
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+    <StyleInclude Source="/Editing/SearchPanelStyle.axaml" />
 
     <Style Selector="Window">
       <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />

@@ -49,10 +49,11 @@ public sealed class WorkspacePanel : Panel
         }
     }
 
-    /// <param name="handle">The part of the control with which it can be dragged.</param>
-    public void AddArea(WorkspaceArea area, Control control, Control handle)
+    public void AddArea(WorkspaceArea area, Control control) => areaControls.Add(area, control);
+
+    /// <param name="handle">A part of the area with which it can be dragged.</param>
+    public void AddHandle(WorkspaceArea area, Control handle)
     {
-        areaControls.Add(area, control);
         handle.Cursor = new Cursor(StandardCursorType.SizeAll);
         handle.PointerPressed += (_, eventArguments) =>
         {

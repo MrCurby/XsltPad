@@ -68,7 +68,10 @@ public partial class DocumentPane : UserControl
             UpdateFileName();
             TextChanged?.Invoke(this, EventArgs.Empty);
         };
+        // The editor has no find bar before.
+        Editor.TemplateApplied += (_, _) => SetUpFindBar();
         ActualThemeVariantChanged += (_, _) => UpdateColors();
+        UpdateFileName();
         UpdateColors();
     }
 
@@ -79,7 +82,7 @@ public partial class DocumentPane : UserControl
 
     public event EventHandler? CaretMoved;
 
-    /// <summary>A file was opened or saved under a new name.</summary>
+    /// <summary>A file was opened, saved or let go.</summary>
     public event EventHandler? FilePathChanged;
 
     /// <summary>Something could not be done; the text says why.</summary>
@@ -113,6 +116,19 @@ public partial class DocumentPane : UserControl
         set => Header.IsVisible = value;
     }
 
+    /// <summary>Whether the file name is a button with which another file can be chosen.</summary>
+    public bool HasFileButton
+    {
+        get => FileButton.IsVisible;
+        set => FileButton.IsVisible = value;
+    }
+
+    /// <summary>Proposes where to save a document that has no file yet.</summary>
+    public Func<string>? NewFilePath { get; set; }
+
+    /// <summary>Tells why a file cannot be the one of this pane; null when it can.</summary>
+    public Func<string, string?> FindFileProblem { get; set; } = _ => null;
+
     public (int Line, int Column) CaretPosition => (Editor.TextArea.Caret.Line, Editor.TextArea.Caret.Column);
 
     /// <summary>The encoding in which the document will be saved.</summary>
@@ -127,20 +143,6 @@ public partial class DocumentPane : UserControl
     public Func<string> InputDocument
     {
         set => completionAssistant.InputDocument = value;
-    }
-
-    /// <summary>For the output: it cannot be edited or opened, only saved.</summary>
-    public bool IsReadOnly
-    {
-        get => Editor.IsReadOnly;
-        set
-        {
-            Editor.IsReadOnly = value;
-            OpenButton.IsVisible = !value;
-            RecentFilesItem.IsVisible = !value;
-            FormatItem.IsVisible = !value;
-            CommentItem.IsVisible = !value;
-        }
     }
 
     /// <summary>Short text shown next to the heading.</summary>
@@ -158,7 +160,7 @@ public partial class DocumentPane : UserControl
 
     public string Text => Editor.Text;
 
-    public bool HasUnsavedChanges => !IsReadOnly && Editor.IsModified;
+    public bool HasUnsavedChanges => Editor.IsModified;
 
     public void ApplySettings(UserSettings settings)
     {
@@ -180,6 +182,48 @@ public partial class DocumentPane : UserControl
         UpdateFileName();
     }
 
+    /// <summary>
+    /// Changes the text to what a stylesheet produced. This can be undone, and the view stays where
+    /// it is. Without a file the new text does not count as unsaved.
+    /// </summary>
+    public void ShowGeneratedText(string text)
+    {
+        string oldText = Text;
+        // Only the part that is different, so that a long document does not fill the undo history.
+        int sameStart = oldText.AsSpan().CommonPrefixLength(text);
+        int longestEnd = Math.Min(oldText.Length, text.Length) - sameStart;
+        int sameEnd = 0;
+        while (sameEnd < longestEnd && oldText[^(sameEnd + 1)] == text[^(sameEnd + 1)])
+        {
+            sameEnd++;
+        }
+
+        if (oldText != text)
+        {
+            Editor.Document.Replace(sameStart, oldText.Length - sameEnd - sameStart, text[sameStart..^sameEnd]);
+            if (oldText.Length == 0)
+            {
+                Editor.CaretOffset = 0;
+            }
+        }
+
+        if (FilePath is null)
+        {
+            Editor.IsModified = false;
+        }
+
+        UpdateFileName();
+    }
+
+    /// <summary>The text stays, but does not belong to a file any more.</summary>
+    private void LetFileGo()
+    {
+        FilePath = null;
+        Editor.IsModified = false;
+        UpdateFileName();
+        FilePathChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void GoTo(int line, int column)
     {
         DocumentLine documentLine = Editor.Document.GetLineByNumber(
@@ -198,11 +242,6 @@ public partial class DocumentPane : UserControl
 
     public void Format()
     {
-        if (IsReadOnly)
-        {
-            return;
-        }
-
         try
         {
             using XmlReader reader = XmlReader.Create(
@@ -229,11 +268,6 @@ public partial class DocumentPane : UserControl
     /// <summary>Turns the selection, or else the current line, into a comment or back.</summary>
     public void ToggleComment()
     {
-        if (IsReadOnly)
-        {
-            return;
-        }
-
         bool hasSelection = Editor.SelectionLength > 0;
         DocumentLine currentLine = Editor.Document.GetLineByNumber(Editor.TextArea.Caret.Line);
         int start = hasSelection ? Editor.SelectionStart : currentLine.Offset;
@@ -269,7 +303,13 @@ public partial class DocumentPane : UserControl
         }
     }
 
-    public void ShowFind() => Editor.SearchPanel.Open();
+    public void ShowFind(bool withReplace = false)
+    {
+        Editor.SearchPanel.Open();
+        Editor.SearchPanel.IsReplaceMode = withReplace;
+        // The box appears only after the bar has been laid out.
+        Dispatcher.UIThread.Post(Editor.SearchPanel.Reactivate, DispatcherPriority.Background);
+    }
 
     // Later, because a pane that has just become visible cannot take the focus yet.
     public void FocusEditor() =>
@@ -301,16 +341,11 @@ public partial class DocumentPane : UserControl
 
     public async Task OpenAsync()
     {
-        if (IsReadOnly)
-        {
-            return;
-        }
-
         IReadOnlyList<IStorageFile> files = await ParentWindow.StorageProvider.OpenFilePickerAsync(
             new FilePickerOpenOptions
             {
                 Title = $"Open {Heading}",
-                FileTypeFilter = [XmlFileType, FilePickerFileTypes.All],
+                FileTypeFilter = [FileType(FileExtension), FilePickerFileTypes.All],
             }
         );
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
@@ -321,7 +356,11 @@ public partial class DocumentPane : UserControl
 
     private async Task OpenAsync(string path)
     {
-        if (FileOpener is not null)
+        if (FindFileProblem(path) is { } problem)
+        {
+            await ChoiceDialog.ShowAsync(ParentWindow, problem, "OK");
+        }
+        else if (FileOpener is not null)
         {
             await FileOpener(path);
         }
@@ -373,22 +412,19 @@ public partial class DocumentPane : UserControl
     public async Task<bool> SaveAsync(bool askForPath = false)
     {
         string? path = FilePath;
-        if (path is null || askForPath || IsReadOnly)
+        if (path is null || askForPath)
         {
-            IStorageFile? file = await ParentWindow.StorageProvider.SaveFilePickerAsync(
-                new FilePickerSaveOptions
-                {
-                    Title = $"Save {Heading}",
-                    DefaultExtension = FileExtension,
-                    SuggestedFileName = Path.GetFileName(FilePath) ?? $"{Heading}.{FileExtension}",
-                    FileTypeChoices = [XmlFileType, FilePickerFileTypes.All],
-                }
-            );
-            path = file?.TryGetLocalPath();
+            path = await AskForNewPathAsync();
         }
 
         if (path is null)
         {
+            return false;
+        }
+
+        if (FindFileProblem(path) is { } problem)
+        {
+            await ChoiceDialog.ShowAsync(ParentWindow, problem, "OK");
             return false;
         }
 
@@ -408,6 +444,26 @@ public partial class DocumentPane : UserControl
             await ChoiceDialog.ShowAsync(ParentWindow, $"The file could not be saved.\n{exception.Message}", "OK");
             return false;
         }
+    }
+
+    private async Task<string?> AskForNewPathAsync()
+    {
+        string suggestedPath = FilePath ?? NewFilePath?.Invoke() ?? $"{Heading}.{FileExtension}";
+        string extension = Path.GetExtension(suggestedPath).TrimStart('.');
+        IStorageProvider storageProvider = ParentWindow.StorageProvider;
+        IStorageFile? file = await storageProvider.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                Title = $"Save {Heading}",
+                DefaultExtension = extension,
+                SuggestedFileName = Path.GetFileName(suggestedPath),
+                SuggestedStartLocation = Path.GetDirectoryName(suggestedPath) is { Length: > 0 } folder
+                    ? await storageProvider.TryGetFolderFromPathAsync(folder)
+                    : null,
+                FileTypeChoices = [FileType(extension), FilePickerFileTypes.All],
+            }
+        );
+        return file?.TryGetLocalPath();
     }
 
     /// <returns>Whether the text may be replaced or closed.</returns>
@@ -435,27 +491,53 @@ public partial class DocumentPane : UserControl
 
     private Window ParentWindow => (Window)TopLevel.GetTopLevel(this)!;
 
-    private FilePickerFileType XmlFileType =>
-        FileExtension == "xsl"
-            ? new FilePickerFileType("XSLT stylesheet") { Patterns = ["*.xsl", "*.xslt"] }
-            : new FilePickerFileType("XML document") { Patterns = ["*.xml"] };
+    private static FilePickerFileType FileType(string extension) =>
+        extension switch
+        {
+            "xsl" or "xslt" => new FilePickerFileType("XSLT stylesheet") { Patterns = ["*.xsl", "*.xslt"] },
+            "xml" => new FilePickerFileType("XML document") { Patterns = ["*.xml"] },
+            _ => new FilePickerFileType($"{extension.ToUpperInvariant()} file") { Patterns = [$"*.{extension}"] },
+        };
 
     private void UpdateFileName()
     {
-        string fileName = FilePath is null ? "" : Path.GetFileName(FilePath);
+        string fileName = Path.GetFileName(FilePath) ?? "";
+        FileButtonText.Text = FilePath is null ? "Choose file" : fileName;
+        ToolTip.SetTip(FileButton, FilePath is null ? "Run writes to this file" : $"Run writes to {FilePath}");
         string unsavedMark = HasUnsavedChanges ? "●" : "";
         FileNameText.Text = string.Join(
             "  ",
-            new[] { fileName, unsavedMark, Note }.Where(part => !string.IsNullOrEmpty(part))
+            new[] { HasFileButton ? "" : fileName, unsavedMark, Note }.Where(part => !string.IsNullOrEmpty(part))
         );
         ToolTip.SetTip(FileNameText, FilePath);
         FileNameChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetUpFindBar()
+    {
+        if (!Header.IsVisible)
+        {
+            // The handle for dragging is in the corner instead.
+            Editor.SearchPanel.Margin = new Thickness(8, 4, 48, 8);
+        }
+
+        // After typing in the bar, its counter would show the last match instead of the selected one.
+        Editor.SearchPanel.SearchOptionsChanged += (_, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (Editor.SelectionLength > 0)
+                {
+                    Editor.SearchPanel.FindNext(Editor.SelectionStart);
+                }
+            });
+        UpdateColors();
     }
 
     private void UpdateColors()
     {
         Editor.SyntaxHighlighting =
             ActualThemeVariant == ThemeVariant.Dark ? XmlHighlighting.Dark : XmlHighlighting.Light;
+        Editor.SearchPanel?.SetSearchResultsBrush(ThemeBrush("FoundTextBrush"));
         blockRenderer.LineBrush = ThemeBrush("BlockLineBrush");
         blockRenderer.CurrentLineBrush = ThemeBrush("AccentBrush");
         blockRenderer.CurrentTagBrush = ThemeBrush("BlockTagBrush");
@@ -475,10 +557,18 @@ public partial class DocumentPane : UserControl
     private async void OnSaveAsClick(object? sender, RoutedEventArgs eventArguments) =>
         await SaveAsync(askForPath: true);
 
-    private void OnMoreMenuOpening(object? sender, EventArgs eventArguments)
+    private void OnMoreMenuOpening(object? sender, EventArgs eventArguments) => FillRecentFiles(RecentFilesItem);
+
+    private void OnFileMenuOpening(object? sender, EventArgs eventArguments)
     {
-        RecentFilesItem.IsEnabled = RecentFiles.Count > 0;
-        RecentFilesItem.ItemsSource = RecentFiles
+        FillRecentFiles(FileButtonRecentItem);
+        NoFileItem.IsEnabled = FilePath is not null;
+    }
+
+    private void FillRecentFiles(MenuItem menuItem)
+    {
+        menuItem.IsEnabled = RecentFiles.Count > 0;
+        menuItem.ItemsSource = RecentFiles
             .Select(path =>
             {
                 // A text block, because a plain header would treat _ as an access key.
@@ -494,6 +584,10 @@ public partial class DocumentPane : UserControl
     private void OnCommentClick(object? sender, RoutedEventArgs eventArguments) => ToggleComment();
 
     private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => ShowFind();
+
+    private void OnReplaceClick(object? sender, RoutedEventArgs eventArguments) => ShowFind(withReplace: true);
+
+    private void OnNoFileClick(object? sender, RoutedEventArgs eventArguments) => LetFileGo();
 
     private void OnGoToLineClick(object? sender, RoutedEventArgs eventArguments) => ShowGoToLine();
 
@@ -526,14 +620,14 @@ public partial class DocumentPane : UserControl
     {
         if (eventArguments.DataTransfer.Contains(DataFormat.File))
         {
-            eventArguments.DragEffects = IsReadOnly ? DragDropEffects.None : DragDropEffects.Copy;
+            eventArguments.DragEffects = DragDropEffects.Copy;
             eventArguments.Handled = true;
         }
     }
 
     private async void OnDrop(object? sender, DragEventArgs eventArguments)
     {
-        if (IsReadOnly || eventArguments.DataTransfer.TryGetFile()?.TryGetLocalPath() is not { } path)
+        if (eventArguments.DataTransfer.TryGetFile()?.TryGetLocalPath() is not { } path)
         {
             return;
         }

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer typingPauseTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private CancellationTokenSource? runningTransformation;
     private bool runAgain;
+    private bool writeOutputFile;
     private bool closeConfirmed;
 
     public MainWindow()
@@ -42,10 +43,13 @@ public partial class MainWindow : Window
             }
         };
         UpdateTitleBarMargin();
-        Workspace.AddArea(WorkspaceArea.Stylesheet, StylesheetArea, StylesheetHandle);
-        Workspace.AddArea(WorkspaceArea.Input, InputArea, XmlInputPane.DragHandle);
-        Workspace.AddArea(WorkspaceArea.Output, OutputArea, OutputPane.DragHandle);
-        Workspace.AddArea(WorkspaceArea.Tools, ToolsArea, ToolsHandle);
+        Workspace.AddArea(WorkspaceArea.Stylesheet, StylesheetArea);
+        Workspace.AddArea(WorkspaceArea.Input, InputArea);
+        Workspace.AddArea(WorkspaceArea.Output, OutputArea);
+        Workspace.AddArea(WorkspaceArea.Tools, ToolsArea);
+        Workspace.AddHandle(WorkspaceArea.Stylesheet, StylesheetHandle);
+        Workspace.AddHandle(WorkspaceArea.Input, XmlInputPane.DragHandle);
+        Workspace.AddHandle(WorkspaceArea.Tools, ToolsHandle);
         Workspace.CurrentLayout = settings.Layout is { IsComplete: true } layout ? layout : LayoutTemplates.Standard;
         FillLayoutMenu();
         SetUpGit();
@@ -59,7 +63,7 @@ public partial class MainWindow : Window
         XmlInputPane.RecentFiles = settings.RecentInputs;
         OpenLastStylesheets();
         SetUpPane(XmlInputPane);
-        SetUpPane(OutputPane);
+        SetUpSource(XmlInputPane);
         ActualThemeVariantChanged += (_, _) => UpdateThemeButton();
         ApplySettings();
         Width = settings.WindowWidth;
@@ -75,7 +79,10 @@ public partial class MainWindow : Window
         typingPauseTimer.Tick += async (_, _) =>
         {
             typingPauseTimer.Stop();
-            await RunAsync();
+            if (!CurrentTab.WasRunWith(CreateRequest(CurrentTab)))
+            {
+                await RunAsync(writesOutputFile: false);
+            }
         };
         AddHandler(PointerWheelChangedEvent, OnWheelChanged, RoutingStrategies.Tunnel);
         // Before the editors see the keys.
@@ -83,13 +90,20 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             FitIntoScreen();
-            CurrentTab.Pane.GoTo(1, 1);
-            await RunAsync();
+            CurrentTab.StylesheetPane.GoTo(1, 1);
+            // The file may have been edited by hand, so it is shown as it is.
+            if (CurrentTab.OutputPane.FilePath is null)
+            {
+                await RunAsync(writesOutputFile: false);
+            }
         };
     }
 
     // One tab is always open.
     private StylesheetTab CurrentTab => (StylesheetTab)TabList.SelectedItem!;
+
+    private IEnumerable<DocumentPane> AllPanes =>
+        tabs.SelectMany(tab => new[] { tab.StylesheetPane, tab.OutputPane }).Append(XmlInputPane);
 
     private bool RunsWhileTyping => RunWhileTypingButton.IsChecked == true;
 
@@ -148,22 +162,39 @@ public partial class MainWindow : Window
                 ShowCaret();
             }
         };
-        pane.GotFocus += (_, _) =>
-        {
-            focusedPane = pane;
-            ShowCaret();
-        };
-        if (pane.IsReadOnly)
-        {
-            return;
-        }
-
-        pane.TextChanged += OnDocumentChanged;
+        // The editor marks the event as handled.
+        pane.AddHandler(
+            GotFocusEvent,
+            (_, _) =>
+            {
+                focusedPane = pane;
+                ShowCaret();
+            },
+            handledEventsToo: true
+        );
         pane.ActionFailed += (_, text) => ShowStatus(text, isFailure: true);
         pane.FilePathChanged += async (_, _) =>
         {
-            UserSettings.AddRecentFile(pane.RecentFiles, pane.FilePath!);
+            if (pane.FilePath is not null)
+            {
+                UserSettings.AddRecentFile(pane.RecentFiles, pane.FilePath);
+            }
+
             await ShowRepositoryAsync();
+        };
+    }
+
+    /// <summary>For the stylesheets and the input, from which the output is made.</summary>
+    private void SetUpSource(DocumentPane pane)
+    {
+        pane.TextChanged += OnDocumentChanged;
+        pane.FilePathChanged += (_, _) =>
+        {
+            // Other stylesheets may include the file that was saved.
+            foreach (StylesheetTab tab in tabs)
+            {
+                tab.LastRequest = null;
+            }
         };
     }
 
@@ -179,17 +210,85 @@ public partial class MainWindow : Window
             RecentFiles = settings.RecentStylesheets,
             FileOpener = OpenStylesheetAsync,
         };
+        var outputPane = new DocumentPane
+        {
+            Heading = "Output",
+            HasFileButton = true,
+            IsVisible = false,
+            RecentFiles = settings.RecentOutputs,
+            FindFileProblem = path =>
+                IsSourceFile(path) ? "This file is open as stylesheet or input. Choose another one." : null,
+        };
+        var tab = new StylesheetTab(pane, outputPane);
+        outputPane.NewFilePath = () => ProposeOutputPath(tab);
+        outputPane.FilePathChanged += (_, _) => RememberOutputFile(tab);
+        Workspace.AddHandle(WorkspaceArea.Output, outputPane.DragHandle);
+        outputPane.ApplySettings(settings);
+        SetUpPane(outputPane);
+        OutputPanes.Children.Add(outputPane);
+
         pane.ApplySettings(settings);
         SetUpPane(pane);
+        SetUpSource(pane);
+        pane.FilePathChanged += (_, _) =>
+        {
+            if (outputPane.FilePath is not null)
+            {
+                RememberOutputFile(tab);
+            }
+        };
         pane.TextChanged += (_, _) =>
         {
             parameterTimer.Stop();
             parameterTimer.Start();
         };
         StylesheetPanes.Children.Add(pane);
-        var tab = new StylesheetTab(pane);
         tabs.Add(tab);
         return tab;
+    }
+
+    private bool IsSourceFile(string path) =>
+        tabs.Select(tab => tab.FilePath)
+            .Append(XmlInputPane.FilePath)
+            .Contains(path, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Next to the stylesheet and named like it.</summary>
+    private string ProposeOutputPath(StylesheetTab tab)
+    {
+        string folder = Path.GetDirectoryName(tab.FilePath ?? XmlInputPane.FilePath) ?? "";
+        string name = Path.GetFileNameWithoutExtension(tab.FilePath) ?? "output";
+        string extension = StylesheetInspector.FindOutputExtension(tab.StylesheetPane.Text);
+        string path = Path.Combine(folder, $"{name}.{extension}");
+        // The input is often named like the stylesheet.
+        return IsSourceFile(path) ? Path.Combine(folder, $"{name}-output.{extension}") : path;
+    }
+
+    private void RememberOutputFile(StylesheetTab tab)
+    {
+        if (tab.FilePath is null)
+        {
+            return;
+        }
+
+        if (tab.OutputPane.FilePath is { } outputPath)
+        {
+            settings.OutputFiles[tab.FilePath] = outputPath;
+        }
+        else
+        {
+            settings.OutputFiles.Remove(tab.FilePath);
+        }
+    }
+
+    /// <summary>Shows the output file that the stylesheet had last time.</summary>
+    private void LoadOutputFile(StylesheetTab tab)
+    {
+        string? path = settings.OutputFiles.GetValueOrDefault(tab.FilePath!);
+        if (!TryLoad(tab.OutputPane, path))
+        {
+            // The next run creates the file again.
+            tab.OutputPane.Load("", path);
+        }
     }
 
     /// <summary>Opens the stylesheets from last time, or the example when there are none.</summary>
@@ -198,7 +297,11 @@ public partial class MainWindow : Window
         foreach (string path in settings.LastStylesheets)
         {
             StylesheetTab tab = AddTab();
-            if (!TryLoad(tab.Pane, path))
+            if (TryLoad(tab.StylesheetPane, path))
+            {
+                LoadOutputFile(tab);
+            }
+            else
             {
                 RemoveTab(tab);
             }
@@ -206,7 +309,7 @@ public partial class MainWindow : Window
 
         if (tabs.Count == 0)
         {
-            AddTab().Pane.Load(EmbeddedFile.ReadText("example.xsl"));
+            AddTab().StylesheetPane.Load(EmbeddedFile.ReadText("example.xsl"));
         }
 
         TabList.SelectedItem = tabs.FirstOrDefault(tab => tab.FilePath == settings.SelectedStylesheet) ?? tabs[0];
@@ -215,13 +318,14 @@ public partial class MainWindow : Window
     private void RemoveTab(StylesheetTab tab)
     {
         tabs.Remove(tab);
-        StylesheetPanes.Children.Remove(tab.Pane);
+        StylesheetPanes.Children.Remove(tab.StylesheetPane);
+        OutputPanes.Children.Remove(tab.OutputPane);
     }
 
     private void OpenNewTab()
     {
         StylesheetTab tab = AddTab();
-        tab.Pane.Load(EmbeddedFile.ReadText("new.xsl"));
+        tab.StylesheetPane.Load(EmbeddedFile.ReadText("new.xsl"));
         TabList.SelectedItem = tab;
     }
 
@@ -236,10 +340,10 @@ public partial class MainWindow : Window
 
         bool usesCurrentTab = CurrentTab.IsUntouched;
         StylesheetTab tab = usesCurrentTab ? CurrentTab : AddTab();
-        if (await tab.Pane.LoadFileAsync(path))
+        if (await tab.StylesheetPane.LoadFileAsync(path))
         {
             tab.LastResult = null;
-            tab.LastOutput = "";
+            LoadOutputFile(tab);
             TabList.SelectedItem = tab;
             ShowCurrentTab();
         }
@@ -251,13 +355,7 @@ public partial class MainWindow : Window
 
     private async Task CloseTabAsync(StylesheetTab tab)
     {
-        if (tab.HasUnsavedChanges)
-        {
-            // Show what the question is about.
-            TabList.SelectedItem = tab;
-        }
-
-        if (!await tab.Pane.ConfirmLosingChangesAsync())
+        if (!await ConfirmLosingChangesAsync(tab))
         {
             return;
         }
@@ -275,6 +373,18 @@ public partial class MainWindow : Window
         RemoveTab(tab);
     }
 
+    /// <returns>Whether the tab may be closed.</returns>
+    private async Task<bool> ConfirmLosingChangesAsync(StylesheetTab tab)
+    {
+        if (tab.HasUnsavedChanges || tab.OutputPane.HasUnsavedChanges)
+        {
+            // Show what the question is about.
+            TabList.SelectedItem = tab;
+        }
+
+        return await tab.StylesheetPane.ConfirmLosingChangesAsync() && await tab.OutputPane.ConfirmLosingChangesAsync();
+    }
+
     private void SelectNextTab(int step) =>
         TabList.SelectedIndex = (TabList.SelectedIndex + step + tabs.Count) % tabs.Count;
 
@@ -282,11 +392,12 @@ public partial class MainWindow : Window
     {
         foreach (StylesheetTab tab in tabs)
         {
-            tab.Pane.IsVisible = tab == CurrentTab;
+            tab.StylesheetPane.IsVisible = tab == CurrentTab;
+            tab.OutputPane.IsVisible = tab == CurrentTab;
         }
 
-        focusedPane = CurrentTab.Pane;
-        CurrentTab.Pane.FocusEditor();
+        focusedPane = CurrentTab.StylesheetPane;
+        CurrentTab.StylesheetPane.FocusEditor();
         ShowCaret();
         UpdateParameters();
         ParameterList.ItemsSource = CurrentTab.ParameterRows;
@@ -332,8 +443,7 @@ public partial class MainWindow : Window
     }
 
     private List<DocumentPane> PanesWithFilesIn(string folder) =>
-        tabs.Select(tab => tab.Pane)
-            .Append(XmlInputPane)
+        AllPanes
             .Where(pane =>
                 pane.FilePath is not null
                 && Path.GetRelativePath(folder, pane.FilePath) is var relativePath
@@ -368,7 +478,7 @@ public partial class MainWindow : Window
     private void ApplyEditorSettings()
     {
         ShowBlocksButton.Classes.Set("on", settings.ShowBlocks);
-        foreach (DocumentPane pane in tabs.Select(tab => tab.Pane).Append(XmlInputPane).Append(OutputPane))
+        foreach (DocumentPane pane in AllPanes)
         {
             pane.ApplySettings(settings);
         }
@@ -402,7 +512,7 @@ public partial class MainWindow : Window
     protected override async void OnClosing(WindowClosingEventArgs eventArguments)
     {
         base.OnClosing(eventArguments);
-        if (closeConfirmed || !(tabs.Any(tab => tab.HasUnsavedChanges) || XmlInputPane.HasUnsavedChanges))
+        if (closeConfirmed || !AllPanes.Any(pane => pane.HasUnsavedChanges))
         {
             SaveSettings();
             return;
@@ -410,10 +520,9 @@ public partial class MainWindow : Window
 
         // The window has to stay open while the questions are shown.
         eventArguments.Cancel = true;
-        foreach (StylesheetTab tab in tabs.Where(tab => tab.HasUnsavedChanges).ToList())
+        foreach (StylesheetTab tab in tabs.ToList())
         {
-            TabList.SelectedItem = tab;
-            if (!await tab.Pane.ConfirmLosingChangesAsync())
+            if (!await ConfirmLosingChangesAsync(tab))
             {
                 return;
             }
@@ -438,8 +547,10 @@ public partial class MainWindow : Window
         base.OnClosed(eventArguments);
     }
 
-    private async Task RunAsync()
+    /// <param name="writesOutputFile">Not while typing, when the output is only a preview.</param>
+    private async Task RunAsync(bool writesOutputFile)
     {
+        writeOutputFile |= writesOutputFile;
         if (runningTransformation is not null)
         {
             runAgain = true;
@@ -458,25 +569,24 @@ public partial class MainWindow : Window
         using var cancellation = new CancellationTokenSource();
         runningTransformation = cancellation;
         StylesheetTab tab = CurrentTab;
+        bool writesOutputFile = writeOutputFile;
+        writeOutputFile = false;
         ShowStatus("Running…");
         ShowStopButtonAfterDelay(cancellation);
         var stopwatch = Stopwatch.StartNew();
         try
         {
-            var request = new TransformRequest(
-                tab.Pane.Text,
-                tab.Pane.FilePath,
-                XmlInputPane.Text,
-                XmlInputPane.FilePath,
-                tab.ParameterRows
-                    .Where(row => !string.IsNullOrEmpty(row.Value))
-                    .ToDictionary(row => row.Parameter.Name, row => row.Value)
-            );
+            TransformRequest request = CreateRequest(tab);
             TransformResult result = await workerClient.TransformAsync(request, cancellation.Token);
             tab.LastResult = result;
             tab.LastDuration = stopwatch.ElapsedMilliseconds;
-            tab.LastOutput = result.Output ?? tab.LastOutput;
-            tab.Pane.MarkErrorLines(ErrorLines(result, MessageSource.Stylesheet));
+            tab.LastRequest = request;
+            if (result.Output is not null)
+            {
+                tab.OutputPane.ShowGeneratedText(result.Output);
+            }
+
+            tab.StylesheetPane.MarkErrorLines(ErrorLines(result, MessageSource.Stylesheet));
             if (tab == CurrentTab)
             {
                 ShowResult(tab);
@@ -484,6 +594,11 @@ public partial class MainWindow : Window
                 {
                     MessagesTab.IsSelected = true;
                 }
+            }
+
+            if (writesOutputFile && result.Output is not null && tab.OutputPane.FilePath is not null)
+            {
+                await tab.OutputPane.SaveAsync();
             }
         }
         catch (OperationCanceledException)
@@ -500,6 +615,17 @@ public partial class MainWindow : Window
             ShowRunButton(isRunning: false);
         }
     }
+
+    private TransformRequest CreateRequest(StylesheetTab tab) =>
+        new(
+            tab.StylesheetPane.Text,
+            tab.FilePath,
+            XmlInputPane.Text,
+            XmlInputPane.FilePath,
+            tab.ParameterRows
+                .Where(row => !string.IsNullOrEmpty(row.Value))
+                .ToDictionary(row => row.Parameter.Name, row => row.Value)
+        );
 
     // Most runs are so short that the button would only flicker.
     private async void ShowStopButtonAfterDelay(CancellationTokenSource run)
@@ -526,13 +652,7 @@ public partial class MainWindow : Window
         XmlInputPane.MarkErrorLines(tab.LastResult is null ? [] : ErrorLines(tab.LastResult, MessageSource.Input));
 
         bool hasFailed = tab.LastResult is { Output: null };
-        OutputPane.Note = hasFailed && tab.LastOutput.Length > 0 ? "from the last successful run" : null;
-        // Setting the text scrolls to the top, so it is left alone when nothing changed.
-        if (OutputPane.Text != tab.LastOutput)
-        {
-            OutputPane.Load(tab.LastOutput);
-        }
-
+        tab.OutputPane.Note = hasFailed && tab.OutputPane.Text.Length > 0 ? "from the last successful run" : null;
         string status =
             tab.LastResult is null ? "Not run yet"
             : hasFailed ? "Failed"
@@ -550,7 +670,7 @@ public partial class MainWindow : Window
         StylesheetTab tab = CurrentTab;
         // While the stylesheet is not well-formed, the parameters from before stay.
         if (
-            StylesheetInspector.FindParameters(tab.Pane.Text) is not { } parameters
+            StylesheetInspector.FindParameters(tab.StylesheetPane.Text) is not { } parameters
             || parameters.SequenceEqual(tab.ParameterRows.Select(row => row.Parameter))
         )
         {
@@ -583,7 +703,7 @@ public partial class MainWindow : Window
         try
         {
             string input = XmlInputPane.Text;
-            string stylesheet = CurrentTab.Pane.Text;
+            string stylesheet = CurrentTab.StylesheetPane.Text;
             XPathResult result = await xpathWorkerClient.EvaluateAsync(
                 new XPathRequest(
                     XPathBox.Text,
@@ -643,6 +763,7 @@ public partial class MainWindow : Window
     private void Stop()
     {
         runAgain = false;
+        writeOutputFile = false;
         typingPauseTimer.Stop();
         runningTransformation?.Cancel();
         runningXPath?.Cancel();
@@ -657,7 +778,7 @@ public partial class MainWindow : Window
 
         DocumentPane? pane = message.Source switch
         {
-            MessageSource.Stylesheet => CurrentTab.Pane,
+            MessageSource.Stylesheet => CurrentTab.StylesheetPane,
             MessageSource.Input => XmlInputPane,
             _ => null,
         };
@@ -678,7 +799,7 @@ public partial class MainWindow : Window
         KeyModifiers commandKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
         Action? action = (eventArguments.Key, eventArguments.KeyModifiers) switch
         {
-            (Key.F5, KeyModifiers.None) => async () => await RunAsync(),
+            (Key.F5, KeyModifiers.None) => async () => await RunAsync(writesOutputFile: true),
             (Key.F5, KeyModifiers.Shift) => Stop,
             // On some keyboards + needs Shift.
             (Key.OemPlus or Key.Add, var modifiers) when (modifiers & ~KeyModifiers.Shift) == commandKey => () =>
@@ -692,6 +813,7 @@ public partial class MainWindow : Window
             (Key.B, var modifiers) when modifiers == commandKey => ToggleBlocks,
             (Key.L, var modifiers) when modifiers == commandKey => () =>
                 Workspace.CurrentLayout = LayoutTemplates.After(Workspace.CurrentLayout),
+            (Key.H, var modifiers) when modifiers == commandKey => () => focusedPane.ShowFind(withReplace: true),
             (Key.G, var modifiers) when modifiers == commandKey => focusedPane.ShowGoToLine,
             (Key.K, var modifiers) when modifiers == commandKey => focusedPane.ToggleComment,
             (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => focusedPane.Format,
@@ -716,7 +838,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            await RunAsync();
+            await RunAsync(writesOutputFile: true);
         }
     }
 
@@ -764,23 +886,23 @@ public partial class MainWindow : Window
     private void OnNewClick(object? sender, RoutedEventArgs eventArguments) => OpenNewTab();
 
     private async void OnOpenClick(object? sender, RoutedEventArgs eventArguments) =>
-        await CurrentTab.Pane.OpenAsync();
+        await CurrentTab.StylesheetPane.OpenAsync();
 
     private async void OnSaveClick(object? sender, RoutedEventArgs eventArguments) =>
-        await CurrentTab.Pane.SaveAsync();
+        await CurrentTab.StylesheetPane.SaveAsync();
 
-    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.Pane.ShowFind();
+    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.StylesheetPane.ShowFind();
 
-    private void OnFormatClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.Pane.Format();
+    private void OnFormatClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.StylesheetPane.Format();
 
     private void OnCommentClick(object? sender, RoutedEventArgs eventArguments)
     {
-        CurrentTab.Pane.ToggleComment();
-        CurrentTab.Pane.FocusEditor();
+        CurrentTab.StylesheetPane.ToggleComment();
+        CurrentTab.StylesheetPane.FocusEditor();
     }
 
     private void OnMoreClick(object? sender, RoutedEventArgs eventArguments) =>
-        CurrentTab.Pane.ShowMoreMenu((Control)sender!);
+        CurrentTab.StylesheetPane.ShowMoreMenu((Control)sender!);
 
     private void OnParametersClick(object? sender, RoutedEventArgs eventArguments) => ParametersTab.IsSelected = true;
 

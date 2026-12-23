@@ -58,6 +58,11 @@ public sealed class UserSettings
 
     public List<string> RecentInputs { get; set; } = [];
 
+    public List<string> RecentOutputs { get; set; } = [];
+
+    /// <summary>The file for the output of each stylesheet, by the path of the stylesheet.</summary>
+    public Dictionary<string, string> OutputFiles { get; set; } = [];
+
     public static UserSettings Load()
     {
         try

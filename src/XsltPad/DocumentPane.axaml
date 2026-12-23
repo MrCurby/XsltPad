@@ -6,7 +6,7 @@
     <DockPanel x:Name="Header" DockPanel.Dock="Top" Height="40" Background="Transparent">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" Margin="0,0,8,0"
                   VerticalAlignment="Center">
-        <Button x:Name="OpenButton" Classes="quiet" ToolTip.Tip="Open (Ctrl+O)" Click="OnOpenClick">
+        <Button Classes="quiet" ToolTip.Tip="Open (Ctrl+O)" Click="OnOpenClick">
           <Path Classes="icon" Data="{StaticResource OpenIcon}" />
         </Button>
         <Button Classes="quiet" ToolTip.Tip="Save (Ctrl+S)" Click="OnSaveClick">
@@ -19,9 +19,10 @@
               <MenuItem x:Name="RecentFilesItem" Header="Recent files" />
               <MenuItem Header="Save as" InputGesture="Ctrl+Shift+S" Click="OnSaveAsClick" />
               <Separator />
-              <MenuItem x:Name="FormatItem" Header="Format" InputGesture="Ctrl+Shift+F" Click="OnFormatClick" />
-              <MenuItem x:Name="CommentItem" Header="Comment" InputGesture="Ctrl+K" Click="OnCommentClick" />
+              <MenuItem Header="Format" InputGesture="Ctrl+Shift+F" Click="OnFormatClick" />
+              <MenuItem Header="Comment" InputGesture="Ctrl+K" Click="OnCommentClick" />
               <MenuItem Header="Find" InputGesture="Ctrl+F" Click="OnFindClick" />
+              <MenuItem Header="Replace" InputGesture="Ctrl+H" Click="OnReplaceClick" />
               <MenuItem Header="Go to line" InputGesture="Ctrl+G" Click="OnGoToLineClick" />
               <Separator />
               <MenuItem Header="Copy all" Click="OnCopyAllClick" />
@@ -33,6 +34,22 @@
       </StackPanel>
       <Path Classes="icon grip" Data="{StaticResource GripIcon}" Margin="8,0,6,0" ToolTip.Tip="Drag to move" />
       <TextBlock x:Name="HeadingText" FontWeight="Medium" VerticalAlignment="Center" />
+      <Button x:Name="FileButton" Classes="quiet" Padding="8,3" Margin="6,0,0,0" VerticalAlignment="Center"
+              IsVisible="False">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <TextBlock x:Name="FileButtonText" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+          <Path Classes="icon" Data="{StaticResource ChevronDownIcon}" />
+        </StackPanel>
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnFileMenuOpening">
+            <MenuItem Header="New file" Click="OnSaveAsClick" />
+            <MenuItem Header="Existing file" Click="OnOpenClick" />
+            <MenuItem x:Name="FileButtonRecentItem" Header="Recent files" />
+            <Separator />
+            <MenuItem x:Name="NoFileItem" Header="No file" Click="OnNoFileClick" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
       <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
                  TextTrimming="CharacterEllipsis" />
     </DockPanel>

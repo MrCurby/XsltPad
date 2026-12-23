@@ -41,6 +41,18 @@ public static class StylesheetInspector
     public static string FindXPathDefaultNamespace(string stylesheet) =>
         (string?)ReadRoot(stylesheet)?.Attribute("xpath-default-namespace") ?? "";
 
+    /// <returns>The usual extension of files with the output of the stylesheet, without the dot.</returns>
+    public static string FindOutputExtension(string stylesheet) =>
+        ReadRoot(stylesheet)
+            ?.Elements(Xslt + "output")
+            .Select(output => (string?)output.Attribute("method"))
+            .LastOrDefault(method => method is not null) switch
+        {
+            "html" or "xhtml" => "html",
+            "text" => "txt",
+            _ => "xml",
+        };
+
     private static StylesheetParameter ToParameter(XElement parameter)
     {
         string displayName = ((string)parameter.Attribute("name")!).Trim();

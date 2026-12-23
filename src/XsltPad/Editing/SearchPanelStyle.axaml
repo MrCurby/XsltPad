@@ -1,0 +1,100 @@
+<!-- Gives the find and replace bar of the editor the look of the rest of the program. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:search="using:AvaloniaEdit.Search">
+  <Style Selector="search|SearchPanel">
+    <Setter Property="Margin" Value="8,4,16,8" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- At the right, and narrower when the editor is. -->
+        <Grid VerticalAlignment="Top">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="1000*" MaxWidth="430" />
+          </Grid.ColumnDefinitions>
+          <Border Name="PART_Border" Grid.Column="1" Padding="6" CornerRadius="10" BorderThickness="1"
+                  Background="{DynamicResource BarBackgroundBrush}" BorderBrush="{DynamicResource LineBrush}"
+                  BoxShadow="0 4 14 0 #30000000">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
+              <ToggleButton Name="Expander" ToolTip.Tip="Replace (Ctrl+H)" Margin="0,0,4,0"
+                            IsChecked="{Binding IsReplaceMode, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <Path Classes="icon" Data="{StaticResource ChevronDownIcon}" />
+              </ToggleButton>
+              <TextBox Name="PART_searchTextBox" Grid.Column="1" PlaceholderText="Find"
+                       Text="{Binding SearchPattern, RelativeSource={RelativeSource TemplatedParent}}">
+                <TextBox.InnerRightContent>
+                  <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,3,0">
+                    <ToggleButton Classes="option" Content="Aa" ToolTip.Tip="Match case"
+                                  IsChecked="{Binding $parent[search:SearchPanel].MatchCase, Mode=TwoWay}" />
+                    <ToggleButton Classes="option" Content="ab|" ToolTip.Tip="Whole words"
+                                  IsChecked="{Binding $parent[search:SearchPanel].WholeWords, Mode=TwoWay}" />
+                    <ToggleButton Classes="option" Content=".*" ToolTip.Tip="Regular expression"
+                                  IsChecked="{Binding $parent[search:SearchPanel].UseRegex, Mode=TwoWay}" />
+                  </StackPanel>
+                </TextBox.InnerRightContent>
+              </TextBox>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="4,0,0,0">
+                <Button Classes="quiet" ToolTip.Tip="Previous (Shift+Enter)"
+                        Command="{x:Static search:SearchCommands.FindPrevious}">
+                  <Path Classes="icon" Data="{StaticResource UpIcon}" />
+                </Button>
+                <Button Classes="quiet" ToolTip.Tip="Next (Enter)"
+                        Command="{x:Static search:SearchCommands.FindNext}">
+                  <Path Classes="icon" Data="{StaticResource DownIcon}" />
+                </Button>
+                <Button Classes="quiet" ToolTip.Tip="Close (Escape)"
+                        Command="{x:Static search:SearchCommands.CloseSearchPanel}">
+                  <Path Classes="icon" Data="{StaticResource CloseIcon}" />
+                </Button>
+              </StackPanel>
+              <TextBox Name="PART_replaceTextBox" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0"
+                       PlaceholderText="Replace with" IsVisible="{Binding #Expander.IsChecked}"
+                       Text="{Binding ReplacePattern, RelativeSource={RelativeSource TemplatedParent}}" />
+              <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="4,6,0,0"
+                          IsVisible="{Binding #Expander.IsChecked}">
+                <Button Classes="quiet" Content="Replace" Command="{x:Static search:SearchCommands.ReplaceNext}" />
+                <Button Classes="quiet" Content="All" ToolTip.Tip="Replace all"
+                        Command="{x:Static search:SearchCommands.ReplaceAll}" />
+              </StackPanel>
+              <Panel Name="PART_MessageView" Grid.Row="2" Grid.Column="1" Margin="4,4,0,0" IsVisible="False">
+                <TextBlock Name="PART_MessageContent" Classes="secondary" FontSize="12" />
+              </Panel>
+            </Grid>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ TextBox">
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="^ ToggleButton">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="7" />
+      <Style Selector="^:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+      </Style>
+      <Style Selector="^:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      </Style>
+      <Style Selector="^.option">
+        <Setter Property="Padding" Value="5,1" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Style Selector="^:checked /template/ ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource ButtonPressedBrush}" />
+        </Style>
+      </Style>
+      <Style Selector="^#Expander:checked Path">
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+      </Style>
+    </Style>
+  </Style>
+</Styles>
