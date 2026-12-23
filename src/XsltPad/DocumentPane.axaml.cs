@@ -1,17 +1,31 @@
+using System.Xml;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Editing;
+using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
+using XsltPad.Editing;
 
 namespace XsltPad;
 
 /// <summary>An XML editor with a heading and buttons to open and save its file.</summary>
 public partial class DocumentPane : UserControl
 {
+    private static readonly XmlFoldingStrategy FoldingStrategy = new() { ShowAttributesWhenFolded = true };
+
+    private readonly CompletionAssistant completionAssistant;
+    private readonly ErrorLineRenderer errorLineRenderer = new();
+    private readonly FoldingManager foldingManager;
+    private readonly DispatcherTimer foldingTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private string fileExtension = "xml";
     private string? note;
 
     public DocumentPane()
@@ -25,9 +39,23 @@ public partial class DocumentPane : UserControl
         Editor.Options.HighlightCurrentLine = true;
         TextView textView = Editor.TextArea.TextView;
         textView[!TextView.CurrentLineBackgroundProperty] = new DynamicResourceExtension("CurrentLineBrush");
+        Editor.TextArea[!TextArea.SelectionBrushProperty] = new DynamicResourceExtension("SelectedTextBrush");
         textView.CurrentLineBorder = new Pen(Brushes.Transparent);
+        textView.BackgroundRenderers.Add(errorLineRenderer);
+        completionAssistant = new CompletionAssistant(Editor);
+        foldingManager = FoldingManager.Install(Editor.TextArea);
+        foldingTimer.Tick += (_, _) =>
+        {
+            foldingTimer.Stop();
+            FoldingStrategy.UpdateFoldings(foldingManager, Editor.Document);
+        };
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver, RoutingStrategies.Tunnel);
+        AddHandler(DragDrop.DropEvent, OnDrop, RoutingStrategies.Tunnel);
         Editor.TextChanged += (_, _) =>
         {
+            foldingTimer.Stop();
+            foldingTimer.Start();
             UpdateFileName();
             TextChanged?.Invoke(this, EventArgs.Empty);
         };
@@ -37,6 +65,12 @@ public partial class DocumentPane : UserControl
 
     public event EventHandler? TextChanged;
 
+    /// <summary>A file was opened or saved under a new name.</summary>
+    public event EventHandler? FilePathChanged;
+
+    /// <summary>Something could not be done; the text says why.</summary>
+    public event EventHandler<string>? ActionFailed;
+
     public string Heading
     {
         get => HeadingText.Text ?? "";
@@ -44,7 +78,34 @@ public partial class DocumentPane : UserControl
     }
 
     /// <summary>Extension of new files, without the dot.</summary>
-    public string FileExtension { get; set; } = "xml";
+    public string FileExtension
+    {
+        get => fileExtension;
+        set
+        {
+            fileExtension = value;
+            completionAssistant.IsStylesheet = value == "xsl";
+        }
+    }
+
+    /// <summary>Newest first; shown in the menu.</summary>
+    public List<string> RecentFiles { get; set; } = [];
+
+    /// <summary>Gives the XML input, whose names completion offers in a stylesheet.</summary>
+    public Func<string> InputDocument
+    {
+        set => completionAssistant.InputDocument = value;
+    }
+
+    public double TextSize
+    {
+        set => Editor.FontSize = value;
+    }
+
+    public bool WordWrap
+    {
+        set => Editor.WordWrap = value;
+    }
 
     /// <summary>For the output: it cannot be edited or opened, only saved.</summary>
     public bool IsReadOnly
@@ -55,6 +116,9 @@ public partial class DocumentPane : UserControl
             Editor.IsReadOnly = value;
             OpenButton.IsVisible = !value;
             SaveButton.IsVisible = !value;
+            RecentFilesItem.IsVisible = !value;
+            FormatItem.IsVisible = !value;
+            CommentItem.IsVisible = !value;
         }
     }
 
@@ -94,6 +158,101 @@ public partial class DocumentPane : UserControl
         Editor.TextArea.Focus();
     }
 
+    public void MarkErrorLines(IEnumerable<int> lineNumbers)
+    {
+        errorLineRenderer.LineNumbers = lineNumbers.ToHashSet();
+        Editor.TextArea.TextView.InvalidateLayer(errorLineRenderer.Layer);
+    }
+
+    public void Format()
+    {
+        if (IsReadOnly)
+        {
+            return;
+        }
+
+        try
+        {
+            using XmlReader reader = XmlReader.Create(
+                new StringReader(Text),
+                new XmlReaderSettings { DtdProcessing = DtdProcessing.Parse, XmlResolver = null }
+            );
+            while (reader.Read()) { }
+        }
+        catch (XmlException exception)
+        {
+            ActionFailed?.Invoke(this, $"Cannot format: {exception.Message}");
+            return;
+        }
+
+        string formatted = XmlFormatter.Format(Text);
+        if (formatted != Text)
+        {
+            int line = Editor.TextArea.Caret.Line;
+            Editor.Document.Replace(0, Editor.Document.TextLength, formatted);
+            GoTo(line, 1);
+        }
+    }
+
+    /// <summary>Turns the selection, or else the current line, into a comment or back.</summary>
+    public void ToggleComment()
+    {
+        if (IsReadOnly)
+        {
+            return;
+        }
+
+        bool hasSelection = Editor.SelectionLength > 0;
+        DocumentLine currentLine = Editor.Document.GetLineByNumber(Editor.TextArea.Caret.Line);
+        int start = hasSelection ? Editor.SelectionStart : currentLine.Offset;
+        int length = hasSelection ? Editor.SelectionLength : currentLine.Length;
+        string selected = Editor.Document.GetText(start, length);
+        string content = selected.Trim();
+        if (content.Length == 0)
+        {
+            return;
+        }
+
+        string replacement;
+        if (content.StartsWith("<!--") && content.EndsWith("-->") && content.IndexOf("-->") == content.Length - 3)
+        {
+            replacement = content[4..^3].Trim();
+        }
+        else if (content.Contains("--") || content.EndsWith('-'))
+        {
+            ActionFailed?.Invoke(this, "A comment cannot contain --");
+            return;
+        }
+        else
+        {
+            replacement = $"<!-- {content} -->";
+        }
+
+        int contentStart = start + selected.IndexOf(content, StringComparison.Ordinal);
+        Editor.Document.Replace(contentStart, content.Length, replacement);
+        if (hasSelection)
+        {
+            // Stays selected, so that the same key turns it back.
+            Editor.Select(contentStart, replacement.Length);
+        }
+    }
+
+    public void ShowGoToLine()
+    {
+        var lineBox = new TextBox { PlaceholderText = $"Line 1–{Editor.Document.LineCount}", Width = 160 };
+        var flyout = new Flyout { Content = lineBox, Placement = PlacementMode.Bottom };
+        lineBox.KeyDown += (_, eventArguments) =>
+        {
+            if (eventArguments.Key == Key.Enter && int.TryParse(lineBox.Text, out int line))
+            {
+                flyout.Hide();
+                GoTo(line, 1);
+            }
+        };
+        flyout.Opened += (_, _) => lineBox.Focus();
+        flyout.ShowAt(HeadingText);
+    }
+
     public async Task OpenAsync()
     {
         if (IsReadOnly || !await ConfirmLosingChangesAsync())
@@ -108,16 +267,20 @@ public partial class DocumentPane : UserControl
                 FileTypeFilter = [XmlFileType, FilePickerFileTypes.All],
             }
         );
-        if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path)
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
         {
-            return;
+            await OpenFileAsync(path);
         }
+    }
 
+    private async Task OpenFileAsync(string path)
+    {
         try
         {
             Load(await XmlTextFile.ReadAsync(path), path);
+            FilePathChanged?.Invoke(this, EventArgs.Empty);
         }
-        catch (Exception exception) when (IsFileProblem(exception))
+        catch (Exception exception) when (XmlTextFile.IsFileProblem(exception))
         {
             await ChoiceDialog.ShowAsync(ParentWindow, $"The file could not be opened.\n{exception.Message}", "OK");
         }
@@ -154,9 +317,10 @@ public partial class DocumentPane : UserControl
             // Typing may have continued while the file was being written.
             Editor.IsModified = Text != savedText;
             UpdateFileName();
+            FilePathChanged?.Invoke(this, EventArgs.Empty);
             return true;
         }
-        catch (Exception exception) when (IsFileProblem(exception))
+        catch (Exception exception) when (XmlTextFile.IsFileProblem(exception))
         {
             await ChoiceDialog.ShowAsync(ParentWindow, $"The file could not be saved.\n{exception.Message}", "OK");
             return false;
@@ -193,10 +357,6 @@ public partial class DocumentPane : UserControl
             ? new FilePickerFileType("XSLT stylesheet") { Patterns = ["*.xsl", "*.xslt"] }
             : new FilePickerFileType("XML document") { Patterns = ["*.xml"] };
 
-    // ArgumentException: the XML declaration names an unknown encoding, or one that lacks a character.
-    private static bool IsFileProblem(Exception exception) =>
-        exception is IOException or UnauthorizedAccessException or ArgumentException;
-
     private void UpdateFileName()
     {
         string fileName = FilePath is null ? "" : Path.GetFileName(FilePath);
@@ -218,4 +378,78 @@ public partial class DocumentPane : UserControl
 
     private async void OnSaveAsClick(object? sender, RoutedEventArgs eventArguments) =>
         await SaveAsync(askForPath: true);
+
+    private void OnMoreMenuOpening(object? sender, EventArgs eventArguments)
+    {
+        RecentFilesItem.IsEnabled = RecentFiles.Count > 0;
+        RecentFilesItem.ItemsSource = RecentFiles
+            .Select(path =>
+            {
+                // A text block, because a plain header would treat _ as an access key.
+                var item = new MenuItem { Header = new TextBlock { Text = path } };
+                item.Click += async (_, _) =>
+                {
+                    if (await ConfirmLosingChangesAsync())
+                    {
+                        await OpenFileAsync(path);
+                    }
+                };
+                return item;
+            })
+            .ToList();
+    }
+
+    private void OnFormatClick(object? sender, RoutedEventArgs eventArguments) => Format();
+
+    private void OnCommentClick(object? sender, RoutedEventArgs eventArguments) => ToggleComment();
+
+    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => Editor.SearchPanel.Open();
+
+    private async void OnCopyAllClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        if (ParentWindow.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(Text);
+        }
+    }
+
+    private void OnFoldAllClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        // The root element stays open, or nothing would be left to see.
+        foreach (FoldingSection folding in foldingManager.AllFoldings.Skip(1))
+        {
+            folding.IsFolded = true;
+        }
+    }
+
+    private void OnUnfoldAllClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        foreach (FoldingSection folding in foldingManager.AllFoldings)
+        {
+            folding.IsFolded = false;
+        }
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs eventArguments)
+    {
+        if (eventArguments.DataTransfer.Contains(DataFormat.File))
+        {
+            eventArguments.DragEffects = IsReadOnly ? DragDropEffects.None : DragDropEffects.Copy;
+            eventArguments.Handled = true;
+        }
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs eventArguments)
+    {
+        if (IsReadOnly || eventArguments.DataTransfer.TryGetFile()?.TryGetLocalPath() is not { } path)
+        {
+            return;
+        }
+
+        eventArguments.Handled = true;
+        if (await ConfirmLosingChangesAsync())
+        {
+            await OpenFileAsync(path);
+        }
+    }
 }

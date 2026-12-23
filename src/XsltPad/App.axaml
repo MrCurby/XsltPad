@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:completion="using:AvaloniaEdit.CodeCompletion"
              x:Class="XsltPad.App"
              Name="XsltPad"
              RequestedThemeVariant="Default">
@@ -13,6 +14,7 @@
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#666B7F" />
           <SolidColorBrush x:Key="LineNumberBrush" Color="#8A8FA3" />
           <SolidColorBrush x:Key="CurrentLineBrush" Color="#0A5558D9" />
+          <SolidColorBrush x:Key="SelectedTextBrush" Color="#405558D9" />
           <SolidColorBrush x:Key="ButtonHoverBrush" Color="#145558D9" />
           <SolidColorBrush x:Key="ButtonPressedBrush" Color="#285558D9" />
           <SolidColorBrush x:Key="SuccessBrush" Color="#1D9A60" />
@@ -27,6 +29,7 @@
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#9AA0B5" />
           <SolidColorBrush x:Key="LineNumberBrush" Color="#686E85" />
           <SolidColorBrush x:Key="CurrentLineBrush" Color="#0CFFFFFF" />
+          <SolidColorBrush x:Key="SelectedTextBrush" Color="#606C6FEB" />
           <SolidColorBrush x:Key="ButtonHoverBrush" Color="#18FFFFFF" />
           <SolidColorBrush x:Key="ButtonPressedBrush" Color="#28FFFFFF" />
           <SolidColorBrush x:Key="SuccessBrush" Color="#4CC38A" />
@@ -106,6 +109,23 @@
       <Setter Property="Fill" Value="{Binding $self.(TextElement.Foreground)}" />
     </Style>
 
+    <Style Selector="completion|CompletionList">
+      <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="completion|CompletionListBox">
+      <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineNumberBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="Padding" Value="14,4" />
+    </Style>
     <!-- The gaps between the cards. -->
     <Style Selector="GridSplitter">
       <Setter Property="Background" Value="Transparent" />

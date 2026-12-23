@@ -7,17 +7,26 @@ Windows, Linux and macOS.
 ## Features
 
 - Runs the stylesheet with F5, or automatically while you type
-- Lists errors, warnings and `xsl:message` output; a click jumps to the line
-- Opens and saves files in the encoding of their XML declaration
+- Proposes elements, attributes, functions, variables, template names and the names in your XML
+  input; Tab takes a proposal, adds the main attributes and then goes to the next empty one
+- Closes tags, formats and comments XML, folds elements, finds and replaces
+- Lists errors, warnings and `xsl:message` output and marks the lines; a click jumps there
+- Sets stylesheet parameters (`xsl:param`) and tries XPath expressions on the input
+- Opens files by drag and drop, remembers recent files, keeps the encoding of the XML declaration
 - Stops endless stylesheets without losing your work
-- Highlights XSLT elements; follows the light or dark theme of the system
+- Light and dark theme, text size and line wrapping under "View"
 
 | Shortcut | Action |
 |---|---|
 | F5 / Shift+F5 | Run / stop |
+| Tab / Ctrl+Space | Complete / show proposals |
 | Ctrl+O | Open a file in the current pane |
 | Ctrl+S / Ctrl+Shift+S | Save / save as |
-| Ctrl+F | Search |
+| Ctrl+F / Ctrl+H | Find / replace |
+| Ctrl+Shift+F | Format |
+| Ctrl+K | Comment or uncomment |
+| Ctrl+G | Go to line |
+| Ctrl++ / Ctrl+- / Ctrl+mouse wheel | Text size |
 
 `xsl:include`, `xsl:import` and `doc()` with relative paths need a saved stylesheet, because they
 start in its folder.

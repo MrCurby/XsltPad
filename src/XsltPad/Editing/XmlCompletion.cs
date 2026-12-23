@@ -13,7 +13,13 @@ public sealed record CompletionProposals(int Start, IReadOnlyList<CompletionProp
 /// <summary>Finds out what fits at the caret of an XML document or an XSLT stylesheet.</summary>
 public static partial class XmlCompletion
 {
-    public static CompletionProposals ProposalsAt(string text, int caret, bool isStylesheet)
+    /// <param name="inputDocument">Its element and attribute names are offered in expressions.</param>
+    public static CompletionProposals ProposalsAt(
+        string text,
+        int caret,
+        bool isStylesheet,
+        string inputDocument = ""
+    )
     {
         List<XmlToken> tokensBefore = XmlScanner.Scan(text[..caret]);
         int wordStart = caret;
@@ -38,7 +44,7 @@ public static partial class XmlCompletion
             }
             else if (unfinished.Kind == XmlTokenKind.StartTag)
             {
-                proposals = InsideStartTag(text, unfinished, text[unfinished.Start..caret], isStylesheet, ref wordStart);
+                proposals = InsideStartTag(text, unfinished, text[unfinished.Start..caret], isStylesheet, inputDocument, wordStart);
             }
         }
 
@@ -89,8 +95,52 @@ public static partial class XmlCompletion
         IEnumerable<string> xsltNames = isStylesheet ? XsltVocabulary.Elements.Keys : [];
         return xsltNames
             .Concat(usedNames.Distinct().Order(StringComparer.Ordinal))
-            .Select(name => new CompletionProposal(name, name))
+            .Select(name => ElementProposal(name, isInsideTag: IsTagFinished(text, caret)))
             .Concat(endTag);
+    }
+
+    /// <summary>Whether the tag that contains the caret already has its end.</summary>
+    private static bool IsTagFinished(string text, int caret)
+    {
+        int nextBracket = text.IndexOfAny(['<', '>'], caret);
+        return nextBracket >= 0 && text[nextBracket] == '>';
+    }
+
+    /// <summary>XSLT elements come with their main attributes and their end.</summary>
+    private static CompletionProposal ElementProposal(string name, bool isInsideTag)
+    {
+        if (isInsideTag || !XsltVocabulary.Elements.ContainsKey(name) || name is "xsl:stylesheet" or "xsl:transform")
+        {
+            return new CompletionProposal(name, name);
+        }
+
+        string[] attributes = XsltVocabulary.MainAttributes.GetValueOrDefault(name, []);
+        string startTag = name + string.Concat(attributes.Select(attribute => $" {attribute}=\"\""));
+        string ending = XsltVocabulary.EmptyElements.Contains(name) ? "/>" : $"></{name}>";
+        // The caret goes into the first attribute, or between the tags when there is none.
+        int caretPosition =
+            attributes.Length > 0 ? startTag.IndexOf('"') + 1
+            : ending == "/>" ? startTag.Length + ending.Length
+            : startTag.Length + 1;
+        string insertion = startTag + ending;
+        return new CompletionProposal(name, insertion, insertion.Length - caretPosition);
+    }
+
+    /// <summary>
+    /// Where Tab goes from the end of an attribute value: to the next empty value of the tag, else
+    /// behind the tag.
+    /// </summary>
+    /// <returns>The new caret offset, or null when the caret is not at the end of a value.</returns>
+    public static int? NextFieldAfter(string text, int caret)
+    {
+        if (caret >= text.Length || text[caret] is not ('"' or '\'') || !IsInAttributeValue(text, caret))
+        {
+            return null;
+        }
+
+        XmlToken tag = XmlScanner.Scan(text).First(token => token.End > caret);
+        int emptyValue = text.IndexOf("=\"\"", caret + 1, tag.End - caret - 1, StringComparison.Ordinal);
+        return emptyValue >= 0 ? emptyValue + 2 : tag.End;
     }
 
     private static IEnumerable<CompletionProposal> InsideStartTag(
@@ -98,7 +148,8 @@ public static partial class XmlCompletion
         XmlToken tag,
         string tagText,
         bool isStylesheet,
-        ref int wordStart
+        string inputDocument,
+        int wordStart
     )
     {
         Match unfinishedAttribute = UnfinishedAttribute().Match(tagText);
@@ -135,8 +186,22 @@ public static partial class XmlCompletion
             return Names(VariableName().Matches(text));
         }
 
-        return XsltVocabulary
-            .Functions.Select(name => new CompletionProposal(name, name + "()", CaretFromEnd: 1))
+        bool isAttribute = wordStart > 0 && text[wordStart - 1] == '@';
+        IEnumerable<CompletionProposal> inputNames = InputNames(inputDocument, isAttribute)
+            .Select(name => new CompletionProposal(name, name));
+        if (isAttribute)
+        {
+            return inputNames;
+        }
+
+        return inputNames
+            .Concat(
+                XsltVocabulary.Functions.Select(name => new CompletionProposal(
+                    name,
+                    name + "()",
+                    CaretFromEnd: 1
+                ))
+            )
             .Concat(
                 FunctionName()
                     .Matches(text)
@@ -144,6 +209,19 @@ public static partial class XmlCompletion
                     .Distinct()
                     .Select(name => new CompletionProposal(name, name + "()", CaretFromEnd: 1))
             );
+    }
+
+    private static IEnumerable<string> InputNames(string inputDocument, bool isAttribute)
+    {
+        IEnumerable<XmlToken> tags = XmlScanner
+            .Scan(inputDocument)
+            .Where(token => token.Kind is XmlTokenKind.StartTag or XmlTokenKind.EmptyElementTag);
+        IEnumerable<string> names = isAttribute
+            ? tags.SelectMany(tag => AttributeName().Matches(inputDocument[tag.Start..tag.End]))
+                .Select(match => match.Groups["name"].Value)
+                .Where(name => !name.StartsWith("xmlns"))
+            : tags.Select(tag => tag.Name);
+        return names.Distinct().Order(StringComparer.Ordinal);
     }
 
     private static IEnumerable<string> AttributeNames(string text, XmlToken tag, bool isStylesheet)

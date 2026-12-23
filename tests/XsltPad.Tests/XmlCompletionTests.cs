@@ -48,6 +48,48 @@ public sealed class XmlCompletionTests
         Assert.Equal(expected, XmlCompletion.MissingEndTag(textWithCaret.Remove(caret, 1), caret));
     }
 
+    [Theory]
+    [InlineData("<xsl:i|", "xsl:if", "xsl:if test=\"|\"></xsl:if>")]
+    [InlineData("<|", "xsl:choose", "xsl:choose>|</xsl:choose>")]
+    [InlineData("<xsl:|", "xsl:next-match", "xsl:next-match/>|")]
+    [InlineData("<xsl:| test=\"a\">", "xsl:if", "xsl:if|")]
+    public void InsertsWholeElement(string textWithCaret, string label, string expectedWithCaret)
+    {
+        int caret = textWithCaret.IndexOf('|');
+        CompletionProposal proposal = XmlCompletion
+            .ProposalsAt(textWithCaret.Remove(caret, 1), caret, isStylesheet: true)
+            .Proposals.Single(proposal => proposal.Label == label);
+        Assert.Equal(expectedWithCaret, proposal.Insertion.Insert(proposal.Insertion.Length - proposal.CaretFromEnd, "|"));
+    }
+
+    [Theory]
+    [InlineData("<a b=\"x|\" c=\"\"/>", "<a b=\"x\" c=\"|\"/>")]
+    [InlineData("<a b=\"x|\"></a>", "<a b=\"x\">|</a>")]
+    [InlineData("<a b=\"x|y\"/>", null)]
+    [InlineData("<a>|\"</a>", null)]
+    public void TabGoesToNextField(string textWithCaret, string? expectedWithCaret)
+    {
+        int caret = textWithCaret.IndexOf('|');
+        string text = textWithCaret.Remove(caret, 1);
+        int? nextField = XmlCompletion.NextFieldAfter(text, caret);
+        Assert.Equal(expectedWithCaret, nextField is null ? null : text.Insert(nextField.Value, "|"));
+    }
+
+    [Theory]
+    [InlineData("<xsl:value-of select=\"pr|\"/>", "price")]
+    [InlineData("<xsl:value-of select=\"@|\"/>", "genre")]
+    public void ProposesNamesOfInput(string textWithCaret, string expectedLabel)
+    {
+        int caret = textWithCaret.IndexOf('|');
+        CompletionProposals proposals = XmlCompletion.ProposalsAt(
+            textWithCaret.Remove(caret, 1),
+            caret,
+            isStylesheet: true,
+            "<book genre=\"x\"><price/></book>"
+        );
+        Assert.Contains(expectedLabel, proposals.Proposals.Select(proposal => proposal.Label));
+    }
+
     private static IEnumerable<string> Labels(string textWithCaret)
     {
         int caret = textWithCaret.IndexOf('|');

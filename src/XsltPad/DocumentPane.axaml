@@ -20,7 +20,21 @@
                 <TextBlock Text="Save" />
               </StackPanel>
             </Button>
-            <Button Classes="quiet" Content="Save as" ToolTip.Tip="Ctrl+Shift+S" Click="OnSaveAsClick" />
+            <Button x:Name="SaveAsButton" Classes="quiet" Content="Save as" ToolTip.Tip="Ctrl+Shift+S"
+                    Click="OnSaveAsClick" />
+            <Button x:Name="MoreButton" Classes="quiet" Content="⋯" ToolTip.Tip="More">
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnMoreMenuOpening">
+                  <MenuItem x:Name="RecentFilesItem" Header="Recent files" />
+                  <MenuItem x:Name="FormatItem" Header="Format" InputGesture="Ctrl+Shift+F" Click="OnFormatClick" />
+                  <MenuItem x:Name="CommentItem" Header="Comment" InputGesture="Ctrl+K" Click="OnCommentClick" />
+                  <MenuItem Header="Copy all" Click="OnCopyAllClick" />
+                  <MenuItem Header="Find" InputGesture="Ctrl+F" Click="OnFindClick" />
+                  <MenuItem Header="Fold all" Click="OnFoldAllClick" />
+                  <MenuItem Header="Unfold all" Click="OnUnfoldAllClick" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
           </StackPanel>
           <TextBlock x:Name="HeadingText" FontWeight="SemiBold" VerticalAlignment="Center" />
           <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"

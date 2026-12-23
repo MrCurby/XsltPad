@@ -42,6 +42,14 @@ jobs:
           $application.Refresh()
           if ($application.HasExited) { throw "XsltPad ended with exit code $($application.ExitCode)" }
           if ($application.MainWindowTitle -ne "XsltPad") { throw "The window did not open" }
+          # The example runs at the start; its result proves that Saxon works in this build.
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $window = [System.Windows.Automation.AutomationElement]::FromHandle($application.MainWindowHandle)
+          $texts = $window.FindAll("Descendants", [System.Windows.Automation.Condition]::TrueCondition) |
+            ForEach-Object { $_.Current.Name }
+          $status = $texts | Where-Object { $_ -like "Done in *" }
+          if (-not $status) { throw "The example did not run. Texts in the window: $($texts -join ' | ')" }
+          Write-Output "XsltPad shows: $status"
           $application.CloseMainWindow() | Out-Null
           if (-not $application.WaitForExit(10000)) { throw "The window did not close" }
 

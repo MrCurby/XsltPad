@@ -119,6 +119,70 @@ public static class XsltVocabulary
         ["xsl:with-param"] = ["name", "select", "as", "tunnel"],
     };
 
+    /// <summary>Elements that are written without content.</summary>
+    public static readonly HashSet<string> EmptyElements =
+    [
+        "xsl:apply-imports",
+        "xsl:apply-templates",
+        "xsl:call-template",
+        "xsl:copy-of",
+        "xsl:decimal-format",
+        "xsl:import",
+        "xsl:import-schema",
+        "xsl:include",
+        "xsl:key",
+        "xsl:namespace-alias",
+        "xsl:next-match",
+        "xsl:number",
+        "xsl:output",
+        "xsl:output-character",
+        "xsl:param",
+        "xsl:preserve-space",
+        "xsl:sequence",
+        "xsl:sort",
+        "xsl:strip-space",
+        "xsl:value-of",
+        "xsl:variable",
+        "xsl:with-param",
+    ];
+
+    /// <summary>Attributes that nearly every use of the element needs; completion adds them.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> MainAttributes = new Dictionary<string, string[]>
+    {
+        ["xsl:analyze-string"] = ["select", "regex"],
+        ["xsl:apply-templates"] = ["select"],
+        ["xsl:attribute"] = ["name"],
+        ["xsl:attribute-set"] = ["name"],
+        ["xsl:call-template"] = ["name"],
+        ["xsl:character-map"] = ["name"],
+        ["xsl:copy-of"] = ["select"],
+        ["xsl:element"] = ["name"],
+        ["xsl:for-each"] = ["select"],
+        ["xsl:for-each-group"] = ["select", "group-by"],
+        ["xsl:function"] = ["name"],
+        ["xsl:if"] = ["test"],
+        ["xsl:import"] = ["href"],
+        ["xsl:include"] = ["href"],
+        ["xsl:key"] = ["name", "match", "use"],
+        ["xsl:namespace"] = ["name"],
+        ["xsl:namespace-alias"] = ["stylesheet-prefix", "result-prefix"],
+        ["xsl:output"] = ["method", "indent"],
+        ["xsl:output-character"] = ["character", "string"],
+        ["xsl:param"] = ["name"],
+        ["xsl:perform-sort"] = ["select"],
+        ["xsl:preserve-space"] = ["elements"],
+        ["xsl:processing-instruction"] = ["name"],
+        ["xsl:result-document"] = ["href"],
+        ["xsl:sequence"] = ["select"],
+        ["xsl:sort"] = ["select"],
+        ["xsl:strip-space"] = ["elements"],
+        ["xsl:template"] = ["match"],
+        ["xsl:value-of"] = ["select"],
+        ["xsl:variable"] = ["name", "select"],
+        ["xsl:when"] = ["test"],
+        ["xsl:with-param"] = ["name", "select"],
+    };
+
     /// <summary>Attributes that contain an XPath expression or a pattern.</summary>
     public static readonly HashSet<string> ExpressionAttributes =
     [

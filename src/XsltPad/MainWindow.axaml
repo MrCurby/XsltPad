@@ -10,6 +10,19 @@
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
         <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" />
         <TextBlock x:Name="StatusText" Classes="secondary" VerticalAlignment="Center" />
+        <Button Classes="quiet" Content="View" Margin="8,0,0,0">
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnViewMenuOpening">
+              <MenuItem x:Name="SystemThemeItem" Header="System theme" ToggleType="Radio" Click="OnThemeClick" />
+              <MenuItem x:Name="LightThemeItem" Header="Light" Tag="Light" ToggleType="Radio" Click="OnThemeClick" />
+              <MenuItem x:Name="DarkThemeItem" Header="Dark" Tag="Dark" ToggleType="Radio" Click="OnThemeClick" />
+              <Separator />
+              <MenuItem x:Name="WordWrapItem" Header="Wrap long lines" ToggleType="CheckBox" Click="OnWordWrapClick" />
+              <MenuItem Header="Larger text" InputGesture="Ctrl+OemPlus" Click="OnLargerTextClick" />
+              <MenuItem Header="Smaller text" InputGesture="Ctrl+OemMinus" Click="OnSmallerTextClick" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button x:Name="RunButton" Classes="accent" Padding="16,7" ToolTip.Tip="F5" Click="OnRunClick">
@@ -29,7 +42,7 @@
       </StackPanel>
     </DockPanel>
 
-    <Grid ColumnDefinitions="*,8,*" RowDefinitions="*,8,140">
+    <Grid ColumnDefinitions="*,8,*" RowDefinitions="*,8,170">
       <local:DocumentPane x:Name="StylesheetPane" Heading="XSLT" FileExtension="xsl" />
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <Grid Grid.Column="2" RowDefinitions="*,8,*">
@@ -39,43 +52,78 @@
       </Grid>
       <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" ResizeDirection="Rows" />
       <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="Messages" FontWeight="SemiBold" Margin="14,10,14,6" />
-          <Panel>
-            <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="14,2" />
-            <ListBox x:Name="MessageList" Background="Transparent" Padding="6,0,6,6"
-                     Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
-              <ListBox.Styles>
-                <Style Selector="ListBoxItem">
-                  <Setter Property="CornerRadius" Value="6" />
-                  <Setter Property="Padding" Value="8,5" />
-                </Style>
-                <Style Selector="Ellipse.error">
-                  <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
-                </Style>
-                <Style Selector="Ellipse.warning">
-                  <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
-                </Style>
-                <Style Selector="Ellipse.information">
-                  <Setter Property="Fill" Value="{DynamicResource InformationBrush}" />
-                </Style>
-              </ListBox.Styles>
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="local:MessageRow">
-                  <DockPanel>
-                    <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                             Classes.error="{Binding IsError}"
-                             Classes.warning="{Binding IsWarning}"
-                             Classes.information="{Binding IsInformation}" />
-                    <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" Margin="8,0,0,0" Width="70" />
-                    <TextBlock Text="{Binding Place}" Classes="secondary" Width="130" />
-                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                  </DockPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </Panel>
-        </DockPanel>
+        <TabControl x:Name="ToolTabs" Padding="0">
+          <TabItem x:Name="MessagesTab" Header="Messages">
+            <Panel>
+              <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="14,6" />
+              <ListBox x:Name="MessageList" Background="Transparent" Padding="6,0,6,6"
+                       Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem">
+                    <Setter Property="CornerRadius" Value="6" />
+                    <Setter Property="Padding" Value="8,5" />
+                  </Style>
+                  <Style Selector="Ellipse.error">
+                    <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
+                  </Style>
+                  <Style Selector="Ellipse.warning">
+                    <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                  </Style>
+                  <Style Selector="Ellipse.information">
+                    <Setter Property="Fill" Value="{DynamicResource InformationBrush}" />
+                  </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="local:MessageRow">
+                    <DockPanel>
+                      <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                               Classes.error="{Binding IsError}"
+                               Classes.warning="{Binding IsWarning}"
+                               Classes.information="{Binding IsInformation}" />
+                      <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" Margin="8,0,0,0" Width="70" />
+                      <TextBlock Text="{Binding Place}" Classes="secondary" Width="130" />
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Panel>
+          </TabItem>
+
+          <TabItem Header="Parameters">
+            <Panel>
+              <TextBlock x:Name="NoParametersText" Classes="secondary" Margin="14,6"
+                         Text="No xsl:param in this stylesheet" />
+              <ScrollViewer>
+                <ItemsControl x:Name="ParameterList" Margin="14,4">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:ParameterRow">
+                      <DockPanel Margin="0,2">
+                        <TextBlock Text="{Binding Parameter.DisplayName}" Width="180" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBox Text="{Binding Value}" PlaceholderText="{Binding Parameter.Hint}"
+                                 Width="420" HorizontalAlignment="Left" TextChanged="OnParameterValueChanged" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Panel>
+          </TabItem>
+
+          <TabItem Header="XPath">
+            <DockPanel Margin="14,4">
+              <DockPanel DockPanel.Dock="Top">
+                <TextBlock x:Name="XPathStatusText" DockPanel.Dock="Right" Classes="secondary" MaxWidth="600"
+                           Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBox x:Name="XPathBox" PlaceholderText="Try an XPath on the input, then Enter"
+                         KeyDown="OnXPathKeyDown" />
+              </DockPanel>
+              <ListBox x:Name="XPathResultList" Background="Transparent" Margin="0,4,0,0"
+                       FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" />
+            </DockPanel>
+          </TabItem>
+        </TabControl>
       </Border>
     </Grid>
   </DockPanel>
