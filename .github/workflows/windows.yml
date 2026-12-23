@@ -32,7 +32,7 @@ jobs:
         shell: powershell
         run: |
           Remove-Item publish/*.pdb
-          $application = Start-Process publish/XsltPad.exe -PassThru
+          $application = Start-Process publish/XsltPad.exe -PassThru -RedirectStandardError errors.txt
           Start-Sleep -Seconds 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -43,6 +43,7 @@ jobs:
           $picture.Save($encoded, [System.Drawing.Imaging.ImageFormat]::Jpeg)
           [Convert]::ToBase64String($encoded.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { "SHOT:$_" }
           $application.Refresh()
+          Get-Content errors.txt
           if ($application.HasExited) { throw "XsltPad ended with exit code $($application.ExitCode)" }
           if ($application.MainWindowTitle -ne "XsltPad") { throw "The window did not open" }
           # The example runs at the start; its result proves that Saxon works in this build.
@@ -55,6 +56,34 @@ jobs:
           Write-Output "XsltPad shows: $status"
           $application.CloseMainWindow() | Out-Null
           if (-not $application.WaitForExit(10000)) { throw "The window did not close" }
+
+      - name: Find out why it crashed
+        if: failure()
+        shell: powershell
+        run: |
+          Get-WinEvent -FilterHashtable @{LogName="Application"; Level=2} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "EVENT:"; $_.Message }
+          $page = "src/XsltPad/MainWindow.axaml"
+          $original = Get-Content $page -Raw
+          $variants = [ordered]@{
+            "unchanged" = ""
+            "unchanged again" = ""
+            "no TitleBarDecorations" = '\s+WindowDrawnDecorations\.TitleBarDecorations="[^"]*"'
+            "no height hint" = '\s+ExtendClientAreaTitleBarHeightHint="46"'
+            "no element roles" = '\s+WindowDecorationProperties\.ElementRole="[^"]*"'
+            "normal title bar" = '\s+(ExtendClientArea\w+|WindowDrawnDecorations\.TitleBarDecorations)="[^"]*"'
+          }
+          foreach ($name in $variants.Keys) {
+            $changed = $original
+            if ($variants[$name]) { $changed = $original -replace $variants[$name], "" }
+            Set-Content $page $changed -NoNewline
+            dotnet build src/XsltPad -c Release -v q | Out-Null
+            $trial = Start-Process src/XsltPad/bin/Release/net10.0/XsltPad.exe -PassThru -RedirectStandardError trial.txt
+            Start-Sleep -Seconds 12
+            $trial.Refresh()
+            "VARIANT: $name | ended: $($trial.HasExited) | code: $(if ($trial.HasExited) { $trial.ExitCode }) | title: $(if (-not $trial.HasExited) { $trial.MainWindowTitle })"
+            Get-Content trial.txt -TotalCount 25
+            if (-not $trial.HasExited) { $trial.Kill() }
+          }
 
       - uses: actions/upload-artifact@v4
         if: always()
