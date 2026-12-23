@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/XsltPad/XsltPad.csproj" />
+  <Project Path="tests/XsltPad.Tests/XsltPad.Tests.csproj" />
+</Solution>

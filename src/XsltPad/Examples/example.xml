@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<library>
+  <book genre="Science">
+    <title>A Short Walk Through Space</title>
+    <price>18.50</price>
+  </book>
+  <book genre="Cooking">
+    <title>Bread at Home</title>
+    <price>24.00</price>
+  </book>
+  <book genre="Science">
+    <title>Why Rivers Bend</title>
+    <price>15.90</price>
+  </book>
+</library>

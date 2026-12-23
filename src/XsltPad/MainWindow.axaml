@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:XsltPad"
+        x:Class="XsltPad.MainWindow"
+        Title="XsltPad"
+        Width="1280" Height="800" MinWidth="700" MinHeight="450"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Name="RunButton" Classes="accent" Content="▶ Run" ToolTip.Tip="F5" Click="OnRunClick" />
+        <Button x:Name="StopButton" Content="Stop" ToolTip.Tip="Shift+F5" IsEnabled="False" Click="OnStopClick" />
+        <CheckBox x:Name="RunWhileTypingBox" Content="Run while typing" Margin="8,0" />
+        <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.7" />
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="*,5,*" RowDefinitions="*,5,140">
+      <local:DocumentPane x:Name="StylesheetPane" Heading="XSLT" FileExtension="xsl" />
+      <GridSplitter Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Grid.Column="1" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="*,5,*">
+        <local:DocumentPane x:Name="XmlInputPane" Heading="XML input" />
+        <GridSplitter Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Grid.Row="1" ResizeDirection="Rows" />
+        <local:DocumentPane x:Name="OutputPane" Grid.Row="2" Heading="XML output" IsReadOnly="True" />
+      </Grid>
+      <GridSplitter Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Grid.Row="1" Grid.ColumnSpan="3" ResizeDirection="Rows" />
+      <DockPanel Grid.Row="2" Grid.ColumnSpan="3">
+        <TextBlock DockPanel.Dock="Top" Text="Messages" FontWeight="SemiBold" Margin="8,4" />
+        <ListBox x:Name="MessageList" Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:MessageRow">
+              <DockPanel>
+                <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityBrush}"
+                           FontWeight="SemiBold" Width="70" />
+                <TextBlock Text="{Binding Place}" Width="150" Opacity="0.7" />
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

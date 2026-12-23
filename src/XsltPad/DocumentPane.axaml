@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:edit="using:AvaloniaEdit"
+             x:Class="XsltPad.DocumentPane">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="8,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+        <Button x:Name="OpenButton" Content="Open" Click="OnOpenClick" />
+        <Button x:Name="SaveButton" Content="Save" Click="OnSaveClick" />
+        <Button Content="Save as" Click="OnSaveAsClick" />
+      </StackPanel>
+      <TextBlock x:Name="HeadingText" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock x:Name="FileNameText" Margin="8,0" Opacity="0.7" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <edit:TextEditor x:Name="Editor"
+                     ShowLineNumbers="True"
+                     FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"
+                     FontSize="13"
+                     HorizontalScrollBarVisibility="Auto"
+                     VerticalScrollBarVisibility="Auto" />
+  </DockPanel>
+</UserControl>

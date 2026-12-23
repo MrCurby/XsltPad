@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!-- The colors are set in XmlHighlighting.cs, because they depend on the light or dark theme. -->
+<SyntaxDefinition name="XSLT" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" />
+  <Color name="Declaration" />
+  <Color name="CharacterData" />
+  <Color name="Element" />
+  <Color name="XsltElement" fontWeight="bold" />
+  <Color name="AttributeName" fontWeight="normal" />
+  <Color name="AttributeValue" fontWeight="normal" />
+  <Color name="Entity" />
+
+  <RuleSet>
+    <Span color="Comment" multiline="true">
+      <Begin>&lt;!--</Begin>
+      <End>--&gt;</End>
+    </Span>
+    <Span color="CharacterData" multiline="true">
+      <Begin>&lt;!\[CDATA\[</Begin>
+      <End>\]\]&gt;</End>
+    </Span>
+    <Span color="Declaration" multiline="true">
+      <Begin>&lt;!DOCTYPE</Begin>
+      <End>&gt;</End>
+    </Span>
+    <Span color="Declaration" multiline="true">
+      <Begin>&lt;\?</Begin>
+      <End>\?&gt;</End>
+    </Span>
+    <Span color="XsltElement" ruleSet="Attributes" multiline="true">
+      <Begin>&lt;/?xsl:</Begin>
+      <End>&gt;</End>
+    </Span>
+    <Span color="Element" ruleSet="Attributes" multiline="true">
+      <Begin>&lt;</Begin>
+      <End>&gt;</End>
+    </Span>
+    <Rule color="Entity">&amp;[\w\d\#]+;</Rule>
+  </RuleSet>
+
+  <RuleSet name="Attributes">
+    <Span color="AttributeValue" ruleSet="Entities" multiline="true">
+      <Begin>"</Begin>
+      <End>"</End>
+    </Span>
+    <Span color="AttributeValue" ruleSet="Entities" multiline="true">
+      <Begin>'</Begin>
+      <End>'</End>
+    </Span>
+    <Rule color="AttributeName">[\w\-.:]+(?=\s*=)</Rule>
+  </RuleSet>
+
+  <RuleSet name="Entities">
+    <Rule color="Entity">&amp;[\w\d\#]+;</Rule>
+  </RuleSet>
+</SyntaxDefinition>

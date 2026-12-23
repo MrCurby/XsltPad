@@ -1,1 +1,48 @@
 # XsltPad
+
+A desktop editor to write and run XSLT 2.0 stylesheets: stylesheet on the left, editable XML input
+and the XML output on the right. Built with [Avalonia](https://avaloniaui.net), so it is meant for
+Windows, Linux and macOS.
+
+## Features
+
+- Runs the stylesheet with F5, or automatically while you type
+- Lists errors, warnings and `xsl:message` output; a click jumps to the line
+- Opens and saves files in the encoding of their XML declaration
+- Stops endless stylesheets without losing your work
+- Highlights XSLT elements; follows the light or dark theme of the system
+
+| Shortcut | Action |
+|---|---|
+| F5 / Shift+F5 | Run / stop |
+| Ctrl+O | Open a file in the current pane |
+| Ctrl+S / Ctrl+Shift+S | Save / save as |
+| Ctrl+F | Search |
+
+`xsl:include`, `xsl:import` and `doc()` with relative paths need a saved stylesheet, because they
+start in its folder.
+
+## Build and run
+
+Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download). The first build takes a little
+longer: it downloads Saxon and compiles it to .NET.
+
+```
+dotnet run --project src/XsltPad
+dotnet test
+```
+
+A folder that also runs on computers without .NET (or use `linux-x64`, `osx-arm64`):
+
+```
+dotnet publish src/XsltPad -c Release -r win-x64 --self-contained -o publish
+```
+
+## How it works
+
+[Saxon-HE 12](https://www.saxonica.com) (Mozilla Public License 2.0) runs the stylesheets, compiled
+from Java to .NET by [IKVM](https://github.com/ikvmnet/ikvm). It is an XSLT 3.0 processor that also
+runs 2.0 stylesheets, so it does not reject 3.0 features in a `version="2.0"` stylesheet.
+
+Transformations run in a second XsltPad process. A stylesheet that calls itself endlessly crashes
+only that process, and the editor starts a new one.

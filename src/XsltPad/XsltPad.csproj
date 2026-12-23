@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Saxon has optional Java parts (such as its command line prompt) that are not included. -->
+    <NoWarn>$(NoWarn);IKVM0100;IKVM0117</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="IKVM" Version="8.16.3" />
+    <PackageReference Include="IKVM.Maven.Sdk" Version="1.12.2" />
+    <!-- The official Java build of Saxon, compiled to .NET by IKVM during the build. -->
+    <MavenReference Include="net.sf.saxon:Saxon-HE" Version="12.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="XmlHighlighting.xshd" LogicalName="XmlHighlighting.xshd" />
+    <EmbeddedResource Include="Examples/*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
