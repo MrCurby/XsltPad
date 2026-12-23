@@ -64,6 +64,9 @@
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+
       <!-- All icons are drawn on a 16 x 16 grid. -->
       <StreamGeometry x:Key="RunIcon">M4,2 L13,8 L4,14 Z</StreamGeometry>
       <StreamGeometry x:Key="StopIcon">M3,3 H13 V13 H3 Z</StreamGeometry>
@@ -76,6 +79,8 @@
       <StreamGeometry x:Key="XPathIcon">M3,13 L8,3 M8.5,13 L13.5,3</StreamGeometry>
       <StreamGeometry x:Key="MoreIcon">M3,8 H3.6 M7.7,8 H8.3 M12.4,8 H13</StreamGeometry>
       <StreamGeometry x:Key="TextSizeIcon">M1.5,13 L5.5,3 L9.5,13 M2.9,9.5 H8.1 M10.5,13 L12.7,7.5 L14.9,13 M11.3,11.1 H14.1</StreamGeometry>
+      <StreamGeometry x:Key="LayoutIcon">M4,2.5 H12 A1.5,1.5 0 0 1 13.5,4 V12 A1.5,1.5 0 0 1 12,13.5 H4 A1.5,1.5 0 0 1 2.5,12 V4 A1.5,1.5 0 0 1 4,2.5 Z M8.5,2.5 V13.5 M8.5,8 H13.5</StreamGeometry>
+      <StreamGeometry x:Key="GripIcon">M6,4 H6.1 M10,4 H10.1 M6,8 H6.1 M10,8 H10.1 M6,12 H6.1 M10,12 H10.1</StreamGeometry>
       <StreamGeometry x:Key="AddIcon">M8,3 V13 M3,8 H13</StreamGeometry>
       <StreamGeometry x:Key="CloseIcon">M4,4 L12,12 M12,4 L4,12</StreamGeometry>
       <StreamGeometry x:Key="MoonIcon">M13.5,9.5 A6,6 0 1 1 6.5,2.5 A4.8,4.8 0 0 0 13.5,9.5 Z</StreamGeometry>
@@ -101,7 +106,7 @@
     </Style>
 
     <Style Selector="Button">
-      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="CornerRadius" Value="7" />
       <Setter Property="Padding" Value="12,6" />
     </Style>
     <!-- Buttons without a background until the pointer is over them. -->
@@ -109,6 +114,8 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
       <Setter Property="Padding" Value="7" />
+      <!-- Not the one for dragging, which the bar around the button has. -->
+      <Setter Property="Cursor" Value="Arrow" />
       <Style Selector="^:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
@@ -127,6 +134,11 @@
       <Setter Property="StrokeLineCap" Value="Round" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Shows that something can be dragged. -->
+    <Style Selector="Path.grip">
+      <Setter Property="Stroke" Value="{DynamicResource LineNumberBrush}" />
+      <Setter Property="StrokeThickness" Value="1.8" />
+    </Style>
     <Style Selector="Path.filled">
       <Setter Property="Fill" Value="{Binding $self.(TextElement.Foreground)}" />
       <Setter Property="RenderTransform" Value="scale(0.75)" />
@@ -136,6 +148,15 @@
       <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource LineNumberBrush}" />
       <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="MenuItem">
+      <Setter Property="CornerRadius" Value="6" />
+      <Style Selector="^.current">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Style>
     </Style>
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="14" />
@@ -144,30 +165,28 @@
       <Setter Property="Padding" Value="18,4,6,4" />
     </Style>
 
-    <!-- A thin line that is easier to grab than it looks. -->
+    <!-- The gap between two areas; shows a short bar while the pointer is over it. -->
     <Style Selector="GridSplitter">
-      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
-      <Setter Property="ZIndex" Value="1" />
-      <Style Selector="^.vertical">
-        <Setter Property="Template">
-          <ControlTemplate>
-            <Border Background="Transparent" Width="9" Margin="-4,0">
-              <Border Width="1" Background="{TemplateBinding Background}" />
-            </Border>
-          </ControlTemplate>
-        </Setter>
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="Transparent" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel Background="{TemplateBinding Background}">
+            <Border Name="Bar" CornerRadius="2" Background="{TemplateBinding Foreground}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^.vertical /template/ Border#Bar">
+        <Setter Property="Width" Value="4" />
+        <Setter Property="Height" Value="44" />
       </Style>
-      <Style Selector="^.horizontal">
-        <Setter Property="Template">
-          <ControlTemplate>
-            <Border Background="Transparent" Height="9" Margin="0,-4">
-              <Border Height="1" Background="{TemplateBinding Background}" />
-            </Border>
-          </ControlTemplate>
-        </Setter>
+      <Style Selector="^.horizontal /template/ Border#Bar">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="4" />
       </Style>
       <Style Selector="^:pointerover">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
       </Style>
     </Style>
   </Application.Styles>

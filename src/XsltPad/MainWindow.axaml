@@ -1,8 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:XsltPad"
+        xmlns:layout="using:XsltPad.Layout"
         x:Class="XsltPad.MainWindow"
         Title="XsltPad"
+        Background="{DynamicResource BarBackgroundBrush}"
         Width="1280" Height="800" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
@@ -13,14 +15,11 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
       <Style Selector="^ ListBoxItem">
-        <Setter Property="Height" Value="46" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,1,0" />
-        <Style Selector="^ Border.marker">
-          <Setter Property="Background" Value="Transparent" />
-        </Style>
         <Style Selector="^ Button">
           <Setter Property="Opacity" Value="0" />
         </Style>
@@ -36,9 +35,6 @@
             <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
           </Style>
-          <Style Selector="^ Border.marker">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-          </Style>
           <Style Selector="^ Button">
             <Setter Property="Opacity" Value="1" />
           </Style>
@@ -52,100 +48,107 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="ToolTip.Placement" Value="Right" />
     </Style>
-    <!-- Text and buttons in the status bar take its text color. -->
-    <Style Selector="Border.status ToggleButton">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="FontSize" Value="12.5" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{Binding $parent[Border].(TextElement.Foreground)}" />
-      <Style Selector="^ /template/ ContentPresenter, ^:checked /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
-      </Style>
-      <Style Selector="^:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="#28FFFFFF" />
-        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
-      </Style>
+    <Style Selector="Border.area">
+      <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <!-- For the areas without a heading. -->
+    <Style Selector="Border.handle">
+      <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="Margin" Value="0,7,14,0" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="ToolTip.Tip" Value="Drag to move" />
+    </Style>
+    <Style Selector="Border.dropPreview">
+      <Setter Property="Background" Value="{DynamicResource SelectedTextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="10" />
     </Style>
   </Window.Styles>
 
   <DockPanel x:Name="Root">
-    <Border DockPanel.Dock="Top" Height="46" Background="{DynamicResource BarBackgroundBrush}"
+    <Border DockPanel.Dock="Top" Height="46" Background="Transparent"
             WindowDecorationProperties.ElementRole="TitleBar">
-      <Panel>
-        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}" />
-        <DockPanel x:Name="TitleBar">
-          <TextBlock DockPanel.Dock="Left" Text="X" Width="52" TextAlignment="Center" VerticalAlignment="Center"
-                     FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0"
-                      WindowDecorationProperties.ElementRole="User">
-            <Button x:Name="RunButton" Classes="accent" ToolTip.Tip="F5" VerticalAlignment="Center"
-                    Click="OnRunClick">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path x:Name="RunIconPath" Classes="icon filled" Data="{StaticResource RunIcon}" />
-                <TextBlock x:Name="RunText" Text="Run" FontWeight="SemiBold" MinWidth="30" />
-              </StackPanel>
-            </Button>
-            <Button x:Name="ThemeButton" Classes="quiet" VerticalAlignment="Center" Click="OnThemeButtonClick">
-              <Path x:Name="ThemeIcon" Classes="icon" />
-            </Button>
-          </StackPanel>
-          <DockPanel HorizontalAlignment="Left">
-            <Button DockPanel.Dock="Right" Classes="quiet" Margin="6,0" VerticalAlignment="Center"
-                    ToolTip.Tip="New stylesheet (Ctrl+N)" Click="OnNewClick"
+      <DockPanel x:Name="TitleBar">
+        <TextBlock DockPanel.Dock="Left" Text="X" Width="52" TextAlignment="Center" VerticalAlignment="Center"
+                   FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0"
                     WindowDecorationProperties.ElementRole="User">
-              <Path Classes="icon" Data="{StaticResource AddIcon}" />
-            </Button>
-            <ListBox x:Name="TabList" Classes="tabs" SelectionChanged="OnTabSelectionChanged"
-                     ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                     WindowDecorationProperties.ElementRole="User">
-              <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ListBox.ItemsPanel>
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="local:StylesheetTab">
-                  <Panel Background="Transparent" ToolTip.Tip="{Binding FilePath}" PointerReleased="OnTabPointerReleased">
-                    <Border Classes="marker" Height="2" VerticalAlignment="Top" />
-                    <StackPanel Orientation="Horizontal" Margin="18,0,8,0" Spacing="8">
-                      <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" MaxWidth="220"
-                                 TextTrimming="CharacterEllipsis" />
-                      <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}"
-                               IsVisible="{Binding HasUnsavedChanges}" />
-                      <Button Classes="quiet" Padding="3" VerticalAlignment="Center" ToolTip.Tip="Close (Ctrl+W)"
-                              Click="OnCloseTabClick">
-                        <Path Classes="icon" Data="{StaticResource CloseIcon}" />
-                      </Button>
-                    </StackPanel>
-                  </Panel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-        </DockPanel>
-      </Panel>
-    </Border>
-
-    <Border x:Name="StatusBar" Classes="status" DockPanel.Dock="Bottom" Height="28">
-      <DockPanel Margin="16,0,8,0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="16">
-          <TextBlock x:Name="CaretText" FontSize="12.5" VerticalAlignment="Center" />
-          <TextBlock x:Name="EncodingText" FontSize="12.5" VerticalAlignment="Center" />
-          <ToggleButton x:Name="RunWhileTypingButton" ToolTip.Tip="Run while typing"
-                        IsCheckedChanged="OnRunWhileTypingChanged" />
+          <Button x:Name="RunButton" Classes="accent" ToolTip.Tip="F5" VerticalAlignment="Center"
+                  Click="OnRunClick">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path x:Name="RunIconPath" Classes="icon filled" Data="{StaticResource RunIcon}" />
+              <TextBlock x:Name="RunText" Text="Run" FontWeight="SemiBold" MinWidth="30" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="LayoutButton" Classes="quiet" VerticalAlignment="Center" ToolTip.Tip="Layout (Ctrl+L)">
+            <Path Classes="icon" Data="{StaticResource LayoutIcon}" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight" />
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="ThemeButton" Classes="quiet" VerticalAlignment="Center" Click="OnThemeButtonClick">
+            <Path x:Name="ThemeIcon" Classes="icon" />
+          </Button>
         </StackPanel>
-        <TextBlock x:Name="StatusText" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis" />
+        <DockPanel HorizontalAlignment="Left">
+          <Button DockPanel.Dock="Right" Classes="quiet" Margin="6,0" VerticalAlignment="Center"
+                  ToolTip.Tip="New stylesheet (Ctrl+N)" Click="OnNewClick"
+                  WindowDecorationProperties.ElementRole="User">
+            <Path Classes="icon" Data="{StaticResource AddIcon}" />
+          </Button>
+          <ListBox x:Name="TabList" Classes="tabs" VerticalAlignment="Center" SelectionChanged="OnTabSelectionChanged"
+                   ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                   ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                   WindowDecorationProperties.ElementRole="User">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:StylesheetTab">
+                <Panel Background="Transparent" ToolTip.Tip="{Binding FilePath}" PointerReleased="OnTabPointerReleased">
+                  <StackPanel Orientation="Horizontal" Margin="14,0,6,0" Spacing="8">
+                    <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" MaxWidth="220"
+                               TextTrimming="CharacterEllipsis" />
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}"
+                             IsVisible="{Binding HasUnsavedChanges}" />
+                    <Button Classes="quiet" Padding="3" VerticalAlignment="Center" ToolTip.Tip="Close (Ctrl+W)"
+                            Click="OnCloseTabClick">
+                      <Path Classes="icon" Data="{StaticResource CloseIcon}" />
+                    </Button>
+                  </StackPanel>
+                </Panel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
       </DockPanel>
     </Border>
 
-    <Border DockPanel.Dock="Left" Width="52" Background="{DynamicResource BarBackgroundBrush}"
-            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+    <DockPanel DockPanel.Dock="Bottom" Height="34" Margin="10,0,12,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="16">
+        <TextBlock x:Name="CaretText" Classes="secondary" FontSize="12.5" VerticalAlignment="Center" />
+        <TextBlock x:Name="EncodingText" Classes="secondary" FontSize="12.5" VerticalAlignment="Center" />
+        <ToggleButton x:Name="RunWhileTypingButton" ToolTip.Tip="Run while typing" Padding="10,3" FontSize="12.5"
+                      CornerRadius="11" VerticalAlignment="Center"
+                      Background="{DynamicResource ButtonPressedBrush}" IsCheckedChanged="OnRunWhileTypingChanged" />
+      </StackPanel>
+      <Border x:Name="StatusBadge" CornerRadius="11" Padding="12,3" HorizontalAlignment="Left"
+              VerticalAlignment="Center">
+        <TextBlock x:Name="StatusText" FontSize="12.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+      </Border>
+    </DockPanel>
+
+    <Border DockPanel.Dock="Left" Width="52">
       <DockPanel Margin="0,8">
         <StackPanel DockPanel.Dock="Bottom" Classes="rail" Spacing="4">
           <Button Classes="quiet" ToolTip.Tip="More" Click="OnMoreClick">
@@ -193,94 +196,102 @@
       </DockPanel>
     </Border>
 
-    <Grid ColumnDefinitions="1.25*,1,*">
-      <Grid RowDefinitions="*,1,170">
-        <!-- One pane per tab; only the one of the selected tab is visible. -->
-        <Panel x:Name="StylesheetPanes" Margin="0,4,0,0" />
-        <GridSplitter Grid.Row="1" Classes="horizontal" ResizeDirection="Rows" />
-        <TabControl Grid.Row="2" Padding="0">
-          <TabItem x:Name="MessagesTab" Header="Messages">
-            <Panel>
-              <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="18,6" />
-              <ListBox x:Name="MessageList" Background="Transparent" Padding="10,0,6,6"
-                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                       Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
-                <ListBox.Styles>
-                  <Style Selector="ListBoxItem">
-                    <Setter Property="CornerRadius" Value="4" />
-                    <Setter Property="Padding" Value="8,5" />
-                  </Style>
-                  <Style Selector="Ellipse.error">
-                    <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
-                  </Style>
-                  <Style Selector="Ellipse.warning">
-                    <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
-                  </Style>
-                  <Style Selector="Ellipse.information">
-                    <Setter Property="Fill" Value="{DynamicResource InformationBrush}" />
-                  </Style>
-                </ListBox.Styles>
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="local:MessageRow">
-                    <DockPanel>
-                      <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                               ToolTip.Tip="{Binding Severity}"
-                               Classes.error="{Binding IsError}"
-                               Classes.warning="{Binding IsWarning}"
-                               Classes.information="{Binding IsInformation}" />
-                      <TextBlock Text="{Binding Place}" Classes="secondary" Margin="10,0,0,0" Width="125" />
-                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                    </DockPanel>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-            </Panel>
-          </TabItem>
-
-          <TabItem x:Name="ParametersTab" Header="Parameters">
-            <Panel>
-              <TextBlock x:Name="NoParametersText" Classes="secondary" Margin="18,6"
-                         Text="No xsl:param in this stylesheet" />
-              <ScrollViewer>
-                <ItemsControl x:Name="ParameterList" Margin="18,4">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="local:ParameterRow">
-                      <DockPanel Margin="0,2">
-                        <TextBlock Text="{Binding Parameter.DisplayName}" Width="150" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBox Text="{Binding Value}" PlaceholderText="{Binding Parameter.Hint}"
-                                 Width="340" HorizontalAlignment="Left" TextChanged="OnParameterValueChanged" />
+    <layout:WorkspacePanel x:Name="Workspace" Margin="0,0,8,0">
+      <Border x:Name="StylesheetArea" Classes="area">
+        <Panel>
+          <!-- One pane per tab; only the one of the selected tab is visible. -->
+          <Panel x:Name="StylesheetPanes" Margin="0,6,0,0" />
+          <Border x:Name="StylesheetHandle" Classes="handle">
+            <Path Classes="icon grip" Data="{StaticResource GripIcon}" />
+          </Border>
+        </Panel>
+      </Border>
+      <Border x:Name="InputArea" Classes="area">
+        <local:DocumentPane x:Name="XmlInputPane" Heading="Input" />
+      </Border>
+      <Border x:Name="OutputArea" Classes="area" Background="{DynamicResource OutputBackgroundBrush}">
+        <local:DocumentPane x:Name="OutputPane" Heading="Output" IsReadOnly="True" />
+      </Border>
+      <Border x:Name="ToolsArea" Classes="area">
+        <Panel>
+          <TabControl Padding="0" Margin="0,4,0,0">
+            <TabItem x:Name="MessagesTab" Header="Messages">
+              <Panel>
+                <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="18,6" />
+                <ListBox x:Name="MessageList" Background="Transparent" Padding="10,0,6,6"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
+                  <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                      <Setter Property="CornerRadius" Value="4" />
+                      <Setter Property="Padding" Value="8,5" />
+                    </Style>
+                    <Style Selector="Ellipse.error">
+                      <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
+                    </Style>
+                    <Style Selector="Ellipse.warning">
+                      <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                    </Style>
+                    <Style Selector="Ellipse.information">
+                      <Setter Property="Fill" Value="{DynamicResource InformationBrush}" />
+                    </Style>
+                  </ListBox.Styles>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="local:MessageRow">
+                      <DockPanel>
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                 ToolTip.Tip="{Binding Severity}"
+                                 Classes.error="{Binding IsError}"
+                                 Classes.warning="{Binding IsWarning}"
+                                 Classes.information="{Binding IsInformation}" />
+                        <TextBlock Text="{Binding Place}" Classes="secondary" Margin="10,0,0,0" Width="125" />
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                       </DockPanel>
                     </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
-            </Panel>
-          </TabItem>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Panel>
+            </TabItem>
 
-          <TabItem x:Name="XPathTab" Header="XPath">
-            <DockPanel Margin="18,4">
-              <DockPanel DockPanel.Dock="Top">
-                <TextBlock x:Name="XPathStatusText" DockPanel.Dock="Right" Classes="secondary" MaxWidth="320"
-                           Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBox x:Name="XPathBox" PlaceholderText="Try an XPath on the input, then Enter"
-                         KeyDown="OnXPathKeyDown" />
+            <TabItem x:Name="ParametersTab" Header="Parameters">
+              <Panel>
+                <TextBlock x:Name="NoParametersText" Classes="secondary" Margin="18,6"
+                           Text="No xsl:param in this stylesheet" />
+                <ScrollViewer>
+                  <ItemsControl x:Name="ParameterList" Margin="18,4">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:ParameterRow">
+                        <DockPanel Margin="0,2">
+                          <TextBlock Text="{Binding Parameter.DisplayName}" Width="150" VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis" />
+                          <TextBox Text="{Binding Value}" PlaceholderText="{Binding Parameter.Hint}"
+                                   Width="340" HorizontalAlignment="Left" TextChanged="OnParameterValueChanged" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Panel>
+            </TabItem>
+
+            <TabItem x:Name="XPathTab" Header="XPath">
+              <DockPanel Margin="18,4">
+                <DockPanel DockPanel.Dock="Top">
+                  <TextBlock x:Name="XPathStatusText" DockPanel.Dock="Right" Classes="secondary" MaxWidth="320"
+                             Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBox x:Name="XPathBox" PlaceholderText="Try an XPath on the input, then Enter"
+                           KeyDown="OnXPathKeyDown" />
+                </DockPanel>
+                <ListBox x:Name="XPathResultList" Background="Transparent" Margin="0,4,0,0"
+                         FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" />
               </DockPanel>
-              <ListBox x:Name="XPathResultList" Background="Transparent" Margin="0,4,0,0"
-                       FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" />
-            </DockPanel>
-          </TabItem>
-        </TabControl>
-      </Grid>
-
-      <GridSplitter Grid.Column="1" Classes="vertical" ResizeDirection="Columns" />
-      <Grid Grid.Column="2" RowDefinitions="*,1,*">
-        <local:DocumentPane x:Name="XmlInputPane" Heading="Input" />
-        <GridSplitter Grid.Row="1" Classes="horizontal" ResizeDirection="Rows" />
-        <Border Grid.Row="2" Background="{DynamicResource OutputBackgroundBrush}">
-          <local:DocumentPane x:Name="OutputPane" Heading="Output" IsReadOnly="True" />
-        </Border>
-      </Grid>
-    </Grid>
+            </TabItem>
+          </TabControl>
+          <Border x:Name="ToolsHandle" Classes="handle">
+            <Path Classes="icon grip" Data="{StaticResource GripIcon}" />
+          </Border>
+        </Panel>
+      </Border>
+    </layout:WorkspacePanel>
   </DockPanel>
 </Window>

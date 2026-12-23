@@ -1,4 +1,5 @@
 using System.Text.Json;
+using XsltPad.Layout;
 
 namespace XsltPad;
 
@@ -33,6 +34,8 @@ public sealed class UserSettings
 
     public bool IsWindowMaximized { get; set; }
 
+    public WorkspaceLayout? Layout { get; set; }
+
     /// <summary>The files that were open at the end; they are opened again.</summary>
     public List<string> LastStylesheets { get; set; } = [];
 
@@ -52,7 +55,8 @@ public sealed class UserSettings
         {
             return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath)) ?? new UserSettings();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception)
+            when (exception is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             // Not there yet, or damaged: start with the defaults.
             return new UserSettings();

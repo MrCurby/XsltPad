@@ -3,8 +3,9 @@
              xmlns:edit="using:AvaloniaEdit"
              x:Class="XsltPad.DocumentPane">
   <DockPanel>
-    <DockPanel x:Name="Header" DockPanel.Dock="Top" Height="38" Margin="18,0,8,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+    <DockPanel x:Name="Header" DockPanel.Dock="Top" Height="40" Background="Transparent">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" Margin="0,0,8,0"
+                  VerticalAlignment="Center">
         <Button x:Name="OpenButton" Classes="quiet" ToolTip.Tip="Open (Ctrl+O)" Click="OnOpenClick">
           <Path Classes="icon" Data="{StaticResource OpenIcon}" />
         </Button>
@@ -30,6 +31,7 @@
           </Button.Flyout>
         </Button>
       </StackPanel>
+      <Path Classes="icon grip" Data="{StaticResource GripIcon}" Margin="8,0,6,0" ToolTip.Tip="Drag to move" />
       <TextBlock x:Name="HeadingText" FontWeight="Medium" VerticalAlignment="Center" />
       <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
                  TextTrimming="CharacterEllipsis" />

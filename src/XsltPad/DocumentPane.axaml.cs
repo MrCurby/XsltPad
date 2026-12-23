@@ -105,6 +105,9 @@ public partial class DocumentPane : UserControl
     /// <summary>Opens the given file somewhere else, instead of replacing the text of this pane.</summary>
     public Func<string, Task>? FileOpener { get; set; }
 
+    /// <summary>The bar with the heading, with which the pane can be dragged.</summary>
+    public Control DragHandle => Header;
+
     public bool HasHeader
     {
         set => Header.IsVisible = value;

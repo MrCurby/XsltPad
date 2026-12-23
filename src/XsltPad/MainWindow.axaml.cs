@@ -9,6 +9,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using XsltPad.Layout;
 using XsltPad.Transformation;
 
 namespace XsltPad;
@@ -44,6 +45,12 @@ public partial class MainWindow : Window
             }
         };
         UpdateTitleBarMargin();
+        Workspace.AddArea(WorkspaceArea.Stylesheet, StylesheetArea, StylesheetHandle);
+        Workspace.AddArea(WorkspaceArea.Input, InputArea, XmlInputPane.DragHandle);
+        Workspace.AddArea(WorkspaceArea.Output, OutputArea, OutputPane.DragHandle);
+        Workspace.AddArea(WorkspaceArea.Tools, ToolsArea, ToolsHandle);
+        Workspace.CurrentLayout = settings.Layout is { IsComplete: true } layout ? layout : LayoutTemplates.Standard;
+        FillLayoutMenu();
         focusedPane = XmlInputPane;
         TabList.ItemsSource = tabs;
         if (!TryLoad(XmlInputPane, settings.LastInput))
@@ -335,6 +342,7 @@ public partial class MainWindow : Window
         settings.LastStylesheets = tabs.Select(tab => tab.FilePath).OfType<string>().ToList();
         settings.SelectedStylesheet = CurrentTab.FilePath;
         settings.LastInput = XmlInputPane.FilePath;
+        settings.Layout = Workspace.CurrentLayout;
         settings.IsWindowMaximized = WindowState == WindowState.Maximized;
         if (WindowState == WindowState.Normal)
         {
@@ -571,15 +579,15 @@ public partial class MainWindow : Window
         ApplyTextSettings();
     }
 
-    /// <summary>The whole status bar changes its color when something failed.</summary>
+    /// <summary>The badge changes its color when something failed.</summary>
     private void ShowStatus(string text, bool isFailure = false)
     {
         StatusText.Text = text;
         // Bound instead of set, so that the colors follow a change of the theme.
-        StatusBar[!Border.BackgroundProperty] = new DynamicResourceExtension(
+        StatusBadge[!Border.BackgroundProperty] = new DynamicResourceExtension(
             isFailure ? "FailureBrush" : "AccentBrush"
         );
-        StatusBar[!TextElement.ForegroundProperty] = new DynamicResourceExtension(
+        StatusBadge[!TextElement.ForegroundProperty] = new DynamicResourceExtension(
             isFailure ? "OnFailureBrush" : "OnAccentBrush"
         );
     }
@@ -634,6 +642,8 @@ public partial class MainWindow : Window
             (Key.W, var modifiers) when modifiers == commandKey => async () => await CloseTabAsync(CurrentTab),
             (Key.Tab, KeyModifiers.Control) => () => SelectNextTab(1),
             (Key.Tab, KeyModifiers.Control | KeyModifiers.Shift) => () => SelectNextTab(-1),
+            (Key.L, var modifiers) when modifiers == commandKey => () =>
+                Workspace.CurrentLayout = LayoutTemplates.After(Workspace.CurrentLayout),
             (Key.G, var modifiers) when modifiers == commandKey => focusedPane.ShowGoToLine,
             (Key.K, var modifiers) when modifiers == commandKey => focusedPane.ToggleComment,
             (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => focusedPane.Format,
@@ -687,6 +697,20 @@ public partial class MainWindow : Window
 
     private async void OnCloseTabClick(object? sender, RoutedEventArgs eventArguments) =>
         await CloseTabAsync((StylesheetTab)((Control)sender!).DataContext!);
+
+    private void FillLayoutMenu()
+    {
+        var menu = (MenuFlyout)LayoutButton.Flyout!;
+        foreach (var (name, layout) in LayoutTemplates.All)
+        {
+            var icon = new Avalonia.Controls.Shapes.Path { Data = LayoutIcon.Create(layout) };
+            icon.Classes.Add("icon");
+            var item = new MenuItem { Header = name, Icon = icon };
+            item.Click += (_, _) => Workspace.CurrentLayout = layout;
+            menu.Opening += (_, _) => item.Classes.Set("current", layout.IsArrangedLike(Workspace.CurrentLayout));
+            menu.Items.Add(item);
+        }
+    }
 
     private void OnNewClick(object? sender, RoutedEventArgs eventArguments) => OpenNewTab();
 
