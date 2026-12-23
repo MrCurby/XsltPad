@@ -35,6 +35,15 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Not an override of OnPropertyChanged: that is already called while the controls are created.
+        PropertyChanged += (_, change) =>
+        {
+            if (change.Property == IsExtendedIntoWindowDecorationsProperty || change.Property == WindowStateProperty)
+            {
+                UpdateTitleBarMargin();
+            }
+        };
+        UpdateTitleBarMargin();
         focusedPane = XmlInputPane;
         TabList.ItemsSource = tabs;
         if (!TryLoad(XmlInputPane, settings.LastInput))
@@ -75,18 +84,12 @@ public partial class MainWindow : Window
 
     private bool RunsWhileTyping => RunWhileTypingButton.IsChecked == true;
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == IsExtendedIntoWindowDecorationsProperty || change.Property == WindowStateProperty)
-        {
-            // Room for the window buttons, which lie on top of the title bar.
-            TitleBar.Margin =
-                !IsExtendedIntoWindowDecorations ? default
-                : OperatingSystem.IsMacOS() ? new Thickness(WindowState == WindowState.FullScreen ? 0 : 72, 0, 0, 0)
-                : new Thickness(0, 0, 140, 0);
-        }
-    }
+    /// <summary>Leaves room for the window buttons, which lie on top of the title bar.</summary>
+    private void UpdateTitleBarMargin() =>
+        TitleBar.Margin =
+            !IsExtendedIntoWindowDecorations ? default
+            : OperatingSystem.IsMacOS() ? new Thickness(WindowState == WindowState.FullScreen ? 0 : 72, 0, 0, 0)
+            : new Thickness(0, 0, 140, 0);
 
     private static bool TryLoad(DocumentPane pane, string? path)
     {
