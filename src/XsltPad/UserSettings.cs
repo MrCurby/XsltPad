@@ -32,7 +32,10 @@ public sealed class UserSettings
     public bool IsWindowMaximized { get; set; }
 
     /// <summary>The files that were open at the end; they are opened again.</summary>
-    public string? LastStylesheet { get; set; }
+    public List<string> LastStylesheets { get; set; } = [];
+
+    /// <summary>The one of them whose tab was selected.</summary>
+    public string? SelectedStylesheet { get; set; }
 
     public string? LastInput { get; set; }
 

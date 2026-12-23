@@ -32,6 +32,13 @@ public static partial class XmlTextFile
         await File.WriteAllBytesAsync(path, content);
     }
 
+    /// <returns>The encoding in which the text will be saved.</returns>
+    public static string EncodingName(string text)
+    {
+        Match match = EncodingDeclaration().Match(text);
+        return match.Success ? match.Groups["name"].Value.ToUpperInvariant() : "UTF-8";
+    }
+
     /// <summary>Whether reading or writing failed because of the file, not because of a bug.</summary>
     // ArgumentException: the XML declaration names an unknown encoding, or one that lacks a character.
     public static bool IsFileProblem(Exception exception) =>

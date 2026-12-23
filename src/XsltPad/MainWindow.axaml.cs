@@ -1,7 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
@@ -23,7 +24,8 @@ public partial class MainWindow : Window
     // Separate, so that trying an XPath does not have to wait for a running stylesheet.
     private readonly TransformWorkerClient xpathWorkerClient = new();
     private readonly DispatcherTimer parameterTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private List<ParameterRow> parameterRows = [];
+    private readonly ObservableCollection<StylesheetTab> tabs = [];
+    private DocumentPane focusedPane;
     private CancellationTokenSource? runningXPath;
     private readonly DispatcherTimer typingPauseTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private CancellationTokenSource? runningTransformation;
@@ -33,29 +35,20 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        LoadDocument(StylesheetPane, settings.LastStylesheet, "example.xsl");
-        LoadDocument(XmlInputPane, settings.LastInput, "example.xml");
-        StylesheetPane.InputDocument = () => XmlInputPane.Text;
-        StylesheetPane.RecentFiles = settings.RecentStylesheets;
+        focusedPane = XmlInputPane;
+        TabList.ItemsSource = tabs;
+        if (!TryLoad(XmlInputPane, settings.LastInput))
+        {
+            XmlInputPane.Load(EmbeddedFile.ReadText("example.xml"));
+        }
+
         XmlInputPane.RecentFiles = settings.RecentInputs;
+        OpenLastStylesheets();
+        SetUpPane(XmlInputPane);
+        SetUpPane(OutputPane);
         ActualThemeVariantChanged += (_, _) => UpdateThemeButton();
         ApplySettings();
         UpdateThemeButton();
-        UpdateParameters();
-
-        StylesheetPane.TextChanged += OnDocumentChanged;
-        StylesheetPane.TextChanged += (_, _) =>
-        {
-            parameterTimer.Stop();
-            parameterTimer.Start();
-        };
-        XmlInputPane.TextChanged += OnDocumentChanged;
-        RunWhileTypingSwitch.IsCheckedChanged += OnDocumentChanged;
-        foreach (DocumentPane pane in new[] { StylesheetPane, XmlInputPane })
-        {
-            pane.ActionFailed += (_, text) => ShowStatus(text, "ErrorBrush");
-            pane.FilePathChanged += (_, _) => UserSettings.AddRecentFile(pane.RecentFiles, pane.FilePath!);
-        }
 
         parameterTimer.Tick += (_, _) =>
         {
@@ -72,28 +65,205 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
         Opened += async (_, _) =>
         {
-            StylesheetPane.GoTo(1, 1);
+            CurrentTab.Pane.GoTo(1, 1);
             await RunAsync();
         };
     }
 
-    /// <summary>Opens the file from last time, or the example when there is none.</summary>
-    private static void LoadDocument(DocumentPane pane, string? path, string exampleName)
+    // One tab is always open.
+    private StylesheetTab CurrentTab => (StylesheetTab)TabList.SelectedItem!;
+
+    private bool RunsWhileTyping => RunWhileTypingButton.IsChecked == true;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsExtendedIntoWindowDecorationsProperty || change.Property == WindowStateProperty)
+        {
+            // Room for the window buttons, which lie on top of the title bar.
+            TitleBar.Margin =
+                !IsExtendedIntoWindowDecorations ? default
+                : OperatingSystem.IsMacOS() ? new Thickness(WindowState == WindowState.FullScreen ? 0 : 72, 0, 0, 0)
+                : new Thickness(0, 0, 140, 0);
+        }
+    }
+
+    private static bool TryLoad(DocumentPane pane, string? path)
     {
         try
         {
             if (File.Exists(path))
             {
                 pane.Load(XmlTextFile.Read(path), path);
-                return;
+                return true;
             }
         }
         catch (Exception exception) when (XmlTextFile.IsFileProblem(exception))
         {
-            // Not readable any more: show the example.
+            // Not readable any more.
         }
 
-        pane.Load(EmbeddedFile.ReadText(exampleName));
+        return false;
+    }
+
+    private void SetUpPane(DocumentPane pane)
+    {
+        pane.CaretMoved += (_, _) =>
+        {
+            if (pane == focusedPane)
+            {
+                ShowCaret();
+            }
+        };
+        pane.GotFocus += (_, _) =>
+        {
+            focusedPane = pane;
+            ShowCaret();
+        };
+        if (pane.IsReadOnly)
+        {
+            return;
+        }
+
+        pane.TextChanged += OnDocumentChanged;
+        pane.ActionFailed += (_, text) => ShowStatus(text, isFailure: true);
+        pane.FilePathChanged += (_, _) => UserSettings.AddRecentFile(pane.RecentFiles, pane.FilePath!);
+    }
+
+    private StylesheetTab AddTab()
+    {
+        var pane = new DocumentPane
+        {
+            Heading = "the stylesheet",
+            FileExtension = "xsl",
+            HasHeader = false,
+            IsVisible = false,
+            InputDocument = () => XmlInputPane.Text,
+            RecentFiles = settings.RecentStylesheets,
+            FileOpener = OpenStylesheetAsync,
+            TextSize = settings.FontSize,
+            WordWrap = settings.WordWrap,
+        };
+        SetUpPane(pane);
+        pane.TextChanged += (_, _) =>
+        {
+            parameterTimer.Stop();
+            parameterTimer.Start();
+        };
+        StylesheetPanes.Children.Add(pane);
+        var tab = new StylesheetTab(pane);
+        tabs.Add(tab);
+        return tab;
+    }
+
+    /// <summary>Opens the stylesheets from last time, or the example when there are none.</summary>
+    private void OpenLastStylesheets()
+    {
+        foreach (string path in settings.LastStylesheets)
+        {
+            StylesheetTab tab = AddTab();
+            if (!TryLoad(tab.Pane, path))
+            {
+                RemoveTab(tab);
+            }
+        }
+
+        if (tabs.Count == 0)
+        {
+            AddTab().Pane.Load(EmbeddedFile.ReadText("example.xsl"));
+        }
+
+        TabList.SelectedItem = tabs.FirstOrDefault(tab => tab.FilePath == settings.SelectedStylesheet) ?? tabs[0];
+    }
+
+    private void RemoveTab(StylesheetTab tab)
+    {
+        tabs.Remove(tab);
+        StylesheetPanes.Children.Remove(tab.Pane);
+    }
+
+    private void OpenNewTab()
+    {
+        StylesheetTab tab = AddTab();
+        tab.Pane.Load(EmbeddedFile.ReadText("new.xsl"));
+        TabList.SelectedItem = tab;
+    }
+
+    private async Task OpenStylesheetAsync(string path)
+    {
+        StylesheetTab? openTab = tabs.FirstOrDefault(tab => tab.FilePath == path);
+        if (openTab is not null)
+        {
+            TabList.SelectedItem = openTab;
+            return;
+        }
+
+        bool usesCurrentTab = CurrentTab.IsUntouched;
+        StylesheetTab tab = usesCurrentTab ? CurrentTab : AddTab();
+        if (await tab.Pane.LoadFileAsync(path))
+        {
+            tab.LastResult = null;
+            tab.LastOutput = "";
+            TabList.SelectedItem = tab;
+            ShowCurrentTab();
+        }
+        else if (!usesCurrentTab)
+        {
+            RemoveTab(tab);
+        }
+    }
+
+    private async Task CloseTabAsync(StylesheetTab tab)
+    {
+        if (tab.HasUnsavedChanges)
+        {
+            // Show what the question is about.
+            TabList.SelectedItem = tab;
+        }
+
+        if (!await tab.Pane.ConfirmLosingChangesAsync())
+        {
+            return;
+        }
+
+        if (tabs.Count == 1)
+        {
+            OpenNewTab();
+        }
+        else if (tab == CurrentTab)
+        {
+            int index = tabs.IndexOf(tab);
+            TabList.SelectedItem = tabs[index == tabs.Count - 1 ? index - 1 : index + 1];
+        }
+
+        RemoveTab(tab);
+    }
+
+    private void SelectNextTab(int step) =>
+        TabList.SelectedIndex = (TabList.SelectedIndex + step + tabs.Count) % tabs.Count;
+
+    private void ShowCurrentTab()
+    {
+        foreach (StylesheetTab tab in tabs)
+        {
+            tab.Pane.IsVisible = tab == CurrentTab;
+        }
+
+        focusedPane = CurrentTab.Pane;
+        CurrentTab.Pane.FocusEditor();
+        ShowCaret();
+        UpdateParameters();
+        ParameterList.ItemsSource = CurrentTab.ParameterRows;
+        NoParametersText.IsVisible = CurrentTab.ParameterRows.Count == 0;
+        ShowResult(CurrentTab);
+        OnDocumentChanged(this, EventArgs.Empty);
+    }
+
+    private void ShowCaret()
+    {
+        var (line, column) = focusedPane.CaretPosition;
+        CaretText.Text = $"Line {line}, column {column}";
+        EncodingText.Text = focusedPane.EncodingName;
     }
 
     private void ApplyTheme() =>
@@ -114,7 +284,7 @@ public partial class MainWindow : Window
 
     private void ApplyTextSettings()
     {
-        foreach (DocumentPane pane in new[] { StylesheetPane, XmlInputPane, OutputPane })
+        foreach (DocumentPane pane in tabs.Select(tab => tab.Pane).Append(XmlInputPane).Append(OutputPane))
         {
             pane.TextSize = settings.FontSize;
             pane.WordWrap = settings.WordWrap;
@@ -125,7 +295,8 @@ public partial class MainWindow : Window
     {
         ApplyTheme();
         ApplyTextSettings();
-        RunWhileTypingSwitch.IsChecked = settings.RunWhileTyping;
+        RunWhileTypingButton.IsChecked = settings.RunWhileTyping;
+        ShowRunWhileTyping();
         Width = settings.WindowWidth;
         Height = settings.WindowHeight;
         WindowState = settings.IsWindowMaximized ? WindowState.Maximized : WindowState.Normal;
@@ -133,8 +304,9 @@ public partial class MainWindow : Window
 
     private void SaveSettings()
     {
-        settings.RunWhileTyping = RunWhileTypingSwitch.IsChecked == true;
-        settings.LastStylesheet = StylesheetPane.FilePath;
+        settings.RunWhileTyping = RunsWhileTyping;
+        settings.LastStylesheets = tabs.Select(tab => tab.FilePath).OfType<string>().ToList();
+        settings.SelectedStylesheet = CurrentTab.FilePath;
         settings.LastInput = XmlInputPane.FilePath;
         settings.IsWindowMaximized = WindowState == WindowState.Maximized;
         if (WindowState == WindowState.Normal)
@@ -149,7 +321,7 @@ public partial class MainWindow : Window
     protected override async void OnClosing(WindowClosingEventArgs eventArguments)
     {
         base.OnClosing(eventArguments);
-        if (closeConfirmed || !(StylesheetPane.HasUnsavedChanges || XmlInputPane.HasUnsavedChanges))
+        if (closeConfirmed || !(tabs.Any(tab => tab.HasUnsavedChanges) || XmlInputPane.HasUnsavedChanges))
         {
             SaveSettings();
             return;
@@ -157,7 +329,16 @@ public partial class MainWindow : Window
 
         // The window has to stay open while the questions are shown.
         eventArguments.Cancel = true;
-        if (await StylesheetPane.ConfirmLosingChangesAsync() && await XmlInputPane.ConfirmLosingChangesAsync())
+        foreach (StylesheetTab tab in tabs.Where(tab => tab.HasUnsavedChanges).ToList())
+        {
+            TabList.SelectedItem = tab;
+            if (!await tab.Pane.ConfirmLosingChangesAsync())
+            {
+                return;
+            }
+        }
+
+        if (await XmlInputPane.ConfirmLosingChangesAsync())
         {
             closeConfirmed = true;
             Close();
@@ -195,63 +376,87 @@ public partial class MainWindow : Window
     {
         using var cancellation = new CancellationTokenSource();
         runningTransformation = cancellation;
-        StopButton.IsEnabled = true;
-        ShowStatus("Running…", "WarningBrush");
+        StylesheetTab tab = CurrentTab;
+        ShowStatus("Running…");
+        ShowStopButtonAfterDelay(cancellation);
         var stopwatch = Stopwatch.StartNew();
         try
         {
             var request = new TransformRequest(
-                StylesheetPane.Text,
-                StylesheetPane.FilePath,
+                tab.Pane.Text,
+                tab.Pane.FilePath,
                 XmlInputPane.Text,
                 XmlInputPane.FilePath,
-                parameterRows
+                tab.ParameterRows
                     .Where(row => !string.IsNullOrEmpty(row.Value))
                     .ToDictionary(row => row.Parameter.Name, row => row.Value)
             );
             TransformResult result = await workerClient.TransformAsync(request, cancellation.Token);
-            ShowResult(result, stopwatch.ElapsedMilliseconds);
+            tab.LastResult = result;
+            tab.LastDuration = stopwatch.ElapsedMilliseconds;
+            tab.LastOutput = result.Output ?? tab.LastOutput;
+            tab.Pane.MarkErrorLines(ErrorLines(result, MessageSource.Stylesheet));
+            if (tab == CurrentTab)
+            {
+                ShowResult(tab);
+                if (result.Output is null && !RunsWhileTyping)
+                {
+                    MessagesTab.IsSelected = true;
+                }
+            }
         }
         catch (OperationCanceledException)
         {
-            ShowStatus("Stopped", "SecondaryTextBrush");
+            ShowStatus("Stopped");
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
         {
-            ShowStatus($"Could not start: {exception.Message}", "ErrorBrush");
+            ShowStatus($"Could not start: {exception.Message}", isFailure: true);
         }
         finally
         {
             runningTransformation = null;
-            StopButton.IsEnabled = false;
+            ShowRunButton(isRunning: false);
         }
     }
 
-    private void ShowResult(TransformResult result, long milliseconds)
+    // Most runs are so short that the button would only flicker.
+    private async void ShowStopButtonAfterDelay(CancellationTokenSource run)
     {
-        MessageList.ItemsSource = result.Messages.Select(message => new MessageRow(message)).ToList();
-        NoMessagesText.IsVisible = result.Messages.Count == 0;
-        StylesheetPane.MarkErrorLines(ErrorLines(result, MessageSource.Stylesheet));
-        XmlInputPane.MarkErrorLines(ErrorLines(result, MessageSource.Input));
-        if (result.Output is null)
+        await Task.Delay(300);
+        if (runningTransformation == run)
         {
-            ShowStatus("Failed", "ErrorBrush");
-            if (RunWhileTypingSwitch.IsChecked != true)
-            {
-                MessagesTab.IsSelected = true;
-            }
-
-            OutputPane.Note = OutputPane.Text.Length > 0 ? "from the last successful run" : null;
-            return;
+            ShowRunButton(isRunning: true);
         }
+    }
 
-        ShowStatus($"Done in {milliseconds} ms", "SuccessBrush");
-        OutputPane.Note = null;
+    private void ShowRunButton(bool isRunning)
+    {
+        RunText.Text = isRunning ? "Stop" : "Run";
+        RunIconPath.Data = (Geometry)this.FindResource(isRunning ? "StopIcon" : "RunIcon")!;
+        ToolTip.SetTip(RunButton, isRunning ? "Shift+F5" : "F5");
+    }
+
+    private void ShowResult(StylesheetTab tab)
+    {
+        IReadOnlyList<TransformMessage> messages = tab.LastResult?.Messages ?? [];
+        MessageList.ItemsSource = messages.Select(message => new MessageRow(message)).ToList();
+        NoMessagesText.IsVisible = messages.Count == 0;
+        XmlInputPane.MarkErrorLines(tab.LastResult is null ? [] : ErrorLines(tab.LastResult, MessageSource.Input));
+
+        bool hasFailed = tab.LastResult is { Output: null };
+        OutputPane.Note = hasFailed && tab.LastOutput.Length > 0 ? "from the last successful run" : null;
         // Setting the text scrolls to the top, so it is left alone when nothing changed.
-        if (OutputPane.Text != result.Output)
+        if (OutputPane.Text != tab.LastOutput)
         {
-            OutputPane.Load(result.Output);
+            OutputPane.Load(tab.LastOutput);
         }
+
+        string status =
+            tab.LastResult is null ? "Not run yet"
+            : hasFailed ? "Failed"
+            : $"Done in {tab.LastDuration} ms";
+        ShowStatus(status, hasFailed);
     }
 
     private static IEnumerable<int> ErrorLines(TransformResult result, MessageSource source) =>
@@ -261,24 +466,26 @@ public partial class MainWindow : Window
 
     private void UpdateParameters()
     {
+        StylesheetTab tab = CurrentTab;
         // While the stylesheet is not well-formed, the parameters from before stay.
         if (
-            StylesheetInspector.FindParameters(StylesheetPane.Text) is not { } parameters
-            || parameters.SequenceEqual(parameterRows.Select(row => row.Parameter))
+            StylesheetInspector.FindParameters(tab.Pane.Text) is not { } parameters
+            || parameters.SequenceEqual(tab.ParameterRows.Select(row => row.Parameter))
         )
         {
             return;
         }
 
-        Dictionary<string, string> values = parameterRows
-            .DistinctBy(row => row.Parameter.Name)
-            .ToDictionary(row => row.Parameter.Name, row => row.Value);
-        parameterRows = parameters
+        Dictionary<string, string> values = tab.ParameterRows.ToDictionary(
+            row => row.Parameter.Name,
+            row => row.Value
+        );
+        tab.ParameterRows = parameters
             .DistinctBy(parameter => parameter.Name)
             .Select(parameter => new ParameterRow(parameter, values.GetValueOrDefault(parameter.Name, "")))
             .ToList();
-        ParameterList.ItemsSource = parameterRows;
-        NoParametersText.IsVisible = parameterRows.Count == 0;
+        ParameterList.ItemsSource = tab.ParameterRows;
+        NoParametersText.IsVisible = tab.ParameterRows.Count == 0;
     }
 
     private async Task EvaluateXPathAsync()
@@ -295,7 +502,7 @@ public partial class MainWindow : Window
         try
         {
             string input = XmlInputPane.Text;
-            string stylesheet = StylesheetPane.Text;
+            string stylesheet = CurrentTab.Pane.Text;
             XPathResult result = await xpathWorkerClient.EvaluateAsync(
                 new XPathRequest(
                     XPathBox.Text,
@@ -337,12 +544,20 @@ public partial class MainWindow : Window
         ApplyTextSettings();
     }
 
-    private void ShowStatus(string text, string dotBrushName)
+    /// <summary>The whole status bar changes its color when something failed.</summary>
+    private void ShowStatus(string text, bool isFailure = false)
     {
         StatusText.Text = text;
-        // Bound instead of set, so that the color follows a change of the theme.
-        StatusDot[!Shape.FillProperty] = new DynamicResourceExtension(dotBrushName);
+        // Bound instead of set, so that the colors follow a change of the theme.
+        StatusBar[!Border.BackgroundProperty] = new DynamicResourceExtension(
+            isFailure ? "FailureBrush" : "AccentBrush"
+        );
+        StatusBar[!TextElement.ForegroundProperty] = new DynamicResourceExtension(
+            isFailure ? "OnFailureBrush" : "OnAccentBrush"
+        );
     }
+
+    private void ShowRunWhileTyping() => RunWhileTypingButton.Content = RunsWhileTyping ? "Live on" : "Live off";
 
     private void Stop()
     {
@@ -361,7 +576,7 @@ public partial class MainWindow : Window
 
         DocumentPane? pane = message.Source switch
         {
-            MessageSource.Stylesheet => StylesheetPane,
+            MessageSource.Stylesheet => CurrentTab.Pane,
             MessageSource.Input => XmlInputPane,
             _ => null,
         };
@@ -371,7 +586,7 @@ public partial class MainWindow : Window
     private void OnDocumentChanged(object? sender, EventArgs eventArguments)
     {
         typingPauseTimer.Stop();
-        if (RunWhileTypingSwitch.IsChecked == true)
+        if (RunsWhileTyping)
         {
             typingPauseTimer.Start();
         }
@@ -380,11 +595,6 @@ public partial class MainWindow : Window
     private void OnShortcutKeyDown(object? sender, KeyEventArgs eventArguments)
     {
         KeyModifiers commandKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        DocumentPane focusedPane =
-            XmlInputPane.IsKeyboardFocusWithin ? XmlInputPane
-            : OutputPane.IsKeyboardFocusWithin ? OutputPane
-            : StylesheetPane;
-
         Action? action = (eventArguments.Key, eventArguments.KeyModifiers) switch
         {
             (Key.F5, KeyModifiers.None) => async () => await RunAsync(),
@@ -393,6 +603,10 @@ public partial class MainWindow : Window
             (Key.OemPlus or Key.Add, var modifiers) when (modifiers & ~KeyModifiers.Shift) == commandKey => () =>
                 ChangeTextSize(1),
             (Key.OemMinus or Key.Subtract, var modifiers) when modifiers == commandKey => () => ChangeTextSize(-1),
+            (Key.N, var modifiers) when modifiers == commandKey => OpenNewTab,
+            (Key.W, var modifiers) when modifiers == commandKey => async () => await CloseTabAsync(CurrentTab),
+            (Key.Tab, KeyModifiers.Control) => () => SelectNextTab(1),
+            (Key.Tab, KeyModifiers.Control | KeyModifiers.Shift) => () => SelectNextTab(-1),
             (Key.G, var modifiers) when modifiers == commandKey => focusedPane.ShowGoToLine,
             (Key.K, var modifiers) when modifiers == commandKey => focusedPane.ToggleComment,
             (Key.F, var modifiers) when modifiers == (commandKey | KeyModifiers.Shift) => focusedPane.Format,
@@ -409,9 +623,73 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnRunClick(object? sender, RoutedEventArgs eventArguments) => await RunAsync();
+    private async void OnRunClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        if (runningTransformation is not null)
+        {
+            Stop();
+        }
+        else
+        {
+            await RunAsync();
+        }
+    }
 
-    private void OnStopClick(object? sender, RoutedEventArgs eventArguments) => Stop();
+    private void OnRunWhileTypingChanged(object? sender, RoutedEventArgs eventArguments)
+    {
+        ShowRunWhileTyping();
+        OnDocumentChanged(sender, eventArguments);
+    }
+
+    private void OnTabSelectionChanged(object? sender, SelectionChangedEventArgs eventArguments)
+    {
+        // Nothing is selected for a moment while a tab is being removed.
+        if (TabList.SelectedItem is not null)
+        {
+            ShowCurrentTab();
+        }
+    }
+
+    private async void OnTabPointerReleased(object? sender, PointerReleasedEventArgs eventArguments)
+    {
+        if (eventArguments.InitialPressMouseButton == MouseButton.Middle)
+        {
+            await CloseTabAsync((StylesheetTab)((Control)sender!).DataContext!);
+        }
+    }
+
+    private async void OnCloseTabClick(object? sender, RoutedEventArgs eventArguments) =>
+        await CloseTabAsync((StylesheetTab)((Control)sender!).DataContext!);
+
+    private void OnNewClick(object? sender, RoutedEventArgs eventArguments) => OpenNewTab();
+
+    private async void OnOpenClick(object? sender, RoutedEventArgs eventArguments) =>
+        await CurrentTab.Pane.OpenAsync();
+
+    private async void OnSaveClick(object? sender, RoutedEventArgs eventArguments) =>
+        await CurrentTab.Pane.SaveAsync();
+
+    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.Pane.ShowFind();
+
+    private void OnFormatClick(object? sender, RoutedEventArgs eventArguments) => CurrentTab.Pane.Format();
+
+    private void OnCommentClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        CurrentTab.Pane.ToggleComment();
+        CurrentTab.Pane.FocusEditor();
+    }
+
+    private void OnMoreClick(object? sender, RoutedEventArgs eventArguments) =>
+        CurrentTab.Pane.ShowMoreMenu((Control)sender!);
+
+    private void OnParametersClick(object? sender, RoutedEventArgs eventArguments) => ParametersTab.IsSelected = true;
+
+    private void OnXPathClick(object? sender, RoutedEventArgs eventArguments)
+    {
+        XPathTab.IsSelected = true;
+        // The box appears only after the tab has been laid out.
+        Dispatcher.UIThread.Post(() => XPathBox.Focus(), DispatcherPriority.Background);
+    }
 
     private void OnMessageTapped(object? sender, TappedEventArgs eventArguments) => GoToSelectedMessage();
 

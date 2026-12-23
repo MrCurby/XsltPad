@@ -52,6 +52,7 @@ public partial class DocumentPane : UserControl
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DropEvent, OnDrop, RoutingStrategies.Tunnel);
+        Editor.TextArea.Caret.PositionChanged += (_, _) => CaretMoved?.Invoke(this, EventArgs.Empty);
         Editor.TextChanged += (_, _) =>
         {
             foldingTimer.Stop();
@@ -64,6 +65,11 @@ public partial class DocumentPane : UserControl
     }
 
     public event EventHandler? TextChanged;
+
+    /// <summary>The file name, or whether there are unsaved changes, may be different now.</summary>
+    public event EventHandler? FileNameChanged;
+
+    public event EventHandler? CaretMoved;
 
     /// <summary>A file was opened or saved under a new name.</summary>
     public event EventHandler? FilePathChanged;
@@ -87,6 +93,21 @@ public partial class DocumentPane : UserControl
             completionAssistant.IsStylesheet = value == "xsl";
         }
     }
+
+    /// <summary>Opens the given file somewhere else, instead of replacing the text of this pane.</summary>
+    public Func<string, Task>? FileOpener { get; set; }
+
+    public bool HasHeader
+    {
+        set => Header.IsVisible = value;
+    }
+
+    public (int Line, int Column) CaretPosition => (Editor.TextArea.Caret.Line, Editor.TextArea.Caret.Column);
+
+    /// <summary>The encoding in which the document will be saved.</summary>
+    public string EncodingName =>
+        // The declaration is at the beginning; reading all of a long document would be slow.
+        XmlTextFile.EncodingName(Editor.Document.GetText(0, Math.Min(200, Editor.Document.TextLength)));
 
     /// <summary>Newest first; shown in the menu.</summary>
     public List<string> RecentFiles { get; set; } = [];
@@ -115,7 +136,6 @@ public partial class DocumentPane : UserControl
         {
             Editor.IsReadOnly = value;
             OpenButton.IsVisible = !value;
-            SaveButton.IsVisible = !value;
             RecentFilesItem.IsVisible = !value;
             FormatItem.IsVisible = !value;
             CommentItem.IsVisible = !value;
@@ -237,10 +257,24 @@ public partial class DocumentPane : UserControl
         }
     }
 
+    public void ShowFind() => Editor.SearchPanel.Open();
+
+    // Later, because a pane that has just become visible cannot take the focus yet.
+    public void FocusEditor() =>
+        Dispatcher.UIThread.Post(() => Editor.TextArea.Focus(), DispatcherPriority.Background);
+
+    /// <summary>Shows the menu of the pane next to a button outside of it.</summary>
+    public void ShowMoreMenu(Control button)
+    {
+        var menu = (MenuFlyout)MoreButton.Flyout!;
+        menu.Placement = PlacementMode.RightEdgeAlignedBottom;
+        menu.ShowAt(button);
+    }
+
     public void ShowGoToLine()
     {
         var lineBox = new TextBox { PlaceholderText = $"Line 1–{Editor.Document.LineCount}", Width = 160 };
-        var flyout = new Flyout { Content = lineBox, Placement = PlacementMode.Bottom };
+        var flyout = new Flyout { Content = lineBox, Placement = PlacementMode.Center };
         lineBox.KeyDown += (_, eventArguments) =>
         {
             if (eventArguments.Key == Key.Enter && int.TryParse(lineBox.Text, out int line))
@@ -250,12 +284,12 @@ public partial class DocumentPane : UserControl
             }
         };
         flyout.Opened += (_, _) => lineBox.Focus();
-        flyout.ShowAt(HeadingText);
+        flyout.ShowAt(this);
     }
 
     public async Task OpenAsync()
     {
-        if (IsReadOnly || !await ConfirmLosingChangesAsync())
+        if (IsReadOnly)
         {
             return;
         }
@@ -269,20 +303,36 @@ public partial class DocumentPane : UserControl
         );
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
         {
-            await OpenFileAsync(path);
+            await OpenAsync(path);
         }
     }
 
-    private async Task OpenFileAsync(string path)
+    private async Task OpenAsync(string path)
+    {
+        if (FileOpener is not null)
+        {
+            await FileOpener(path);
+        }
+        else if (await ConfirmLosingChangesAsync())
+        {
+            await LoadFileAsync(path);
+        }
+    }
+
+    /// <summary>Replaces the text with that of the file, without asking.</summary>
+    /// <returns>Whether it worked; if not, a message was shown.</returns>
+    public async Task<bool> LoadFileAsync(string path)
     {
         try
         {
             Load(await XmlTextFile.ReadAsync(path), path);
             FilePathChanged?.Invoke(this, EventArgs.Empty);
+            return true;
         }
         catch (Exception exception) when (XmlTextFile.IsFileProblem(exception))
         {
             await ChoiceDialog.ShowAsync(ParentWindow, $"The file could not be opened.\n{exception.Message}", "OK");
+            return false;
         }
     }
 
@@ -337,7 +387,7 @@ public partial class DocumentPane : UserControl
 
         string? choice = await ChoiceDialog.ShowAsync(
             ParentWindow,
-            $"Save the changes to {Heading}?",
+            $"Save the changes to {(FilePath is null ? Heading : Path.GetFileName(FilePath))}?",
             "Save",
             "Don't save",
             "Cancel"
@@ -366,6 +416,7 @@ public partial class DocumentPane : UserControl
             new[] { fileName, unsavedMark, Note }.Where(part => !string.IsNullOrEmpty(part))
         );
         ToolTip.SetTip(FileNameText, FilePath);
+        FileNameChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateHighlighting() =>
@@ -387,13 +438,7 @@ public partial class DocumentPane : UserControl
             {
                 // A text block, because a plain header would treat _ as an access key.
                 var item = new MenuItem { Header = new TextBlock { Text = path } };
-                item.Click += async (_, _) =>
-                {
-                    if (await ConfirmLosingChangesAsync())
-                    {
-                        await OpenFileAsync(path);
-                    }
-                };
+                item.Click += async (_, _) => await OpenAsync(path);
                 return item;
             })
             .ToList();
@@ -403,7 +448,9 @@ public partial class DocumentPane : UserControl
 
     private void OnCommentClick(object? sender, RoutedEventArgs eventArguments) => ToggleComment();
 
-    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => Editor.SearchPanel.Open();
+    private void OnFindClick(object? sender, RoutedEventArgs eventArguments) => ShowFind();
+
+    private void OnGoToLineClick(object? sender, RoutedEventArgs eventArguments) => ShowGoToLine();
 
     private async void OnCopyAllClick(object? sender, RoutedEventArgs eventArguments)
     {
@@ -447,9 +494,6 @@ public partial class DocumentPane : UserControl
         }
 
         eventArguments.Handled = true;
-        if (await ConfirmLosingChangesAsync())
-        {
-            await OpenFileAsync(path);
-        }
+        await OpenAsync(path);
     }
 }

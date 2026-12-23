@@ -2,54 +2,47 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:edit="using:AvaloniaEdit"
              x:Class="XsltPad.DocumentPane">
-  <Border Classes="card">
-    <DockPanel>
-      <Border DockPanel.Dock="Top" Padding="14,6,6,6" BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource CardBorderBrush}">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-            <Button x:Name="OpenButton" Classes="quiet" ToolTip.Tip="Ctrl+O" Click="OnOpenClick">
-              <StackPanel>
-                <Path Classes="icon" Data="{StaticResource OpenIcon}" />
-                <TextBlock Text="Open" />
-              </StackPanel>
-            </Button>
-            <Button x:Name="SaveButton" Classes="quiet" ToolTip.Tip="Ctrl+S" Click="OnSaveClick">
-              <StackPanel>
-                <Path Classes="icon" Data="{StaticResource SaveIcon}" />
-                <TextBlock Text="Save" />
-              </StackPanel>
-            </Button>
-            <Button x:Name="SaveAsButton" Classes="quiet" Content="Save as" ToolTip.Tip="Ctrl+Shift+S"
-                    Click="OnSaveAsClick" />
-            <Button x:Name="MoreButton" Classes="quiet" Content="⋯" ToolTip.Tip="More">
-              <Button.Flyout>
-                <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnMoreMenuOpening">
-                  <MenuItem x:Name="RecentFilesItem" Header="Recent files" />
-                  <MenuItem x:Name="FormatItem" Header="Format" InputGesture="Ctrl+Shift+F" Click="OnFormatClick" />
-                  <MenuItem x:Name="CommentItem" Header="Comment" InputGesture="Ctrl+K" Click="OnCommentClick" />
-                  <MenuItem Header="Copy all" Click="OnCopyAllClick" />
-                  <MenuItem Header="Find" InputGesture="Ctrl+F" Click="OnFindClick" />
-                  <MenuItem Header="Fold all" Click="OnFoldAllClick" />
-                  <MenuItem Header="Unfold all" Click="OnUnfoldAllClick" />
-                </MenuFlyout>
-              </Button.Flyout>
-            </Button>
-          </StackPanel>
-          <TextBlock x:Name="HeadingText" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
-                     TextTrimming="CharacterEllipsis" />
-        </DockPanel>
-      </Border>
-      <edit:TextEditor x:Name="Editor"
-                       Margin="6,8,2,2"
-                       Background="Transparent"
-                       ShowLineNumbers="True"
-                       LineNumbersForeground="{DynamicResource LineNumberBrush}"
-                       FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"
-                       FontSize="13"
-                       HorizontalScrollBarVisibility="Auto"
-                       VerticalScrollBarVisibility="Auto" />
+  <DockPanel>
+    <DockPanel x:Name="Header" DockPanel.Dock="Top" Height="38" Margin="18,0,8,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button x:Name="OpenButton" Classes="quiet" ToolTip.Tip="Open (Ctrl+O)" Click="OnOpenClick">
+          <Path Classes="icon" Data="{StaticResource OpenIcon}" />
+        </Button>
+        <Button Classes="quiet" ToolTip.Tip="Save (Ctrl+S)" Click="OnSaveClick">
+          <Path Classes="icon" Data="{StaticResource SaveIcon}" />
+        </Button>
+        <Button x:Name="MoreButton" Classes="quiet" ToolTip.Tip="More">
+          <Path Classes="icon" Data="{StaticResource MoreIcon}" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnMoreMenuOpening">
+              <MenuItem x:Name="RecentFilesItem" Header="Recent files" />
+              <MenuItem Header="Save as" InputGesture="Ctrl+Shift+S" Click="OnSaveAsClick" />
+              <Separator />
+              <MenuItem x:Name="FormatItem" Header="Format" InputGesture="Ctrl+Shift+F" Click="OnFormatClick" />
+              <MenuItem x:Name="CommentItem" Header="Comment" InputGesture="Ctrl+K" Click="OnCommentClick" />
+              <MenuItem Header="Find" InputGesture="Ctrl+F" Click="OnFindClick" />
+              <MenuItem Header="Go to line" InputGesture="Ctrl+G" Click="OnGoToLineClick" />
+              <Separator />
+              <MenuItem Header="Copy all" Click="OnCopyAllClick" />
+              <MenuItem Header="Fold all" Click="OnFoldAllClick" />
+              <MenuItem Header="Unfold all" Click="OnUnfoldAllClick" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+      </StackPanel>
+      <TextBlock x:Name="HeadingText" FontWeight="Medium" VerticalAlignment="Center" />
+      <TextBlock x:Name="FileNameText" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
     </DockPanel>
-  </Border>
+    <edit:TextEditor x:Name="Editor"
+                     Padding="0,6,0,0"
+                     Margin="6,0,0,0"
+                     Background="Transparent"
+                     ShowLineNumbers="True"
+                     LineNumbersForeground="{DynamicResource LineNumberBrush}"
+                     FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"
+                     FontSize="13"
+                     HorizontalScrollBarVisibility="Auto"
+                     VerticalScrollBarVisibility="Auto" />
+  </DockPanel>
 </UserControl>

@@ -1,12 +1,13 @@
 # XsltPad
 
-A desktop editor to write and run XSLT 2.0 stylesheets: stylesheet on the left, editable XML input
-and the XML output on the right. Built with [Avalonia](https://avaloniaui.net), so it is meant for
+A desktop editor to write and run XSLT 2.0 stylesheets: stylesheets in tabs on the left, editable
+XML input and the XML output on the right. Built with [Avalonia](https://avaloniaui.net), so it is meant for
 Windows, Linux and macOS.
 
 ## Features
 
-- Runs the stylesheet with F5, or automatically while you type
+- Runs the stylesheet with F5, or automatically while you type ("Live" in the status bar)
+- Keeps several stylesheets open; each tab has its own parameters and result
 - Proposes elements, attributes, functions, variables, template names and the names in your XML
   input; Tab takes a proposal, adds the main attributes and then goes to the next empty one
 - Closes tags, formats and comments XML, folds elements, finds and replaces
@@ -14,12 +15,14 @@ Windows, Linux and macOS.
 - Sets stylesheet parameters (`xsl:param`) and tries XPath expressions on the input
 - Opens files by drag and drop, remembers recent files, keeps the encoding of the XML declaration
 - Stops endless stylesheets without losing your work
-- Light and dark theme, text size and line wrapping under "View"
+- Light and dark theme, text size and line wrapping
 
 | Shortcut | Action |
 |---|---|
 | F5 / Shift+F5 | Run / stop |
 | Tab / Ctrl+Space | Complete / show proposals |
+| Ctrl+N / Ctrl+W | New tab / close tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+O | Open a file in the current pane |
 | Ctrl+S / Ctrl+Shift+S | Save / save as |
 | Ctrl+F / Ctrl+H | Find / replace |

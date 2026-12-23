@@ -4,66 +4,209 @@
         x:Class="XsltPad.MainWindow"
         Title="XsltPad"
         Width="1280" Height="800" MinWidth="760" MinHeight="480"
-        WindowStartupLocation="CenterScreen">
-  <DockPanel Margin="12">
-    <DockPanel DockPanel.Dock="Top" Margin="2,0,2,10">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-        <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" />
-        <TextBlock x:Name="StatusText" Classes="secondary" VerticalAlignment="Center" />
-        <Button x:Name="ThemeButton" Classes="quiet" Margin="8,0,0,0" Click="OnThemeButtonClick">
-          <Path x:Name="ThemeIcon" Classes="icon" />
-        </Button>
-        <Button Classes="quiet" Content="View">
-          <Button.Flyout>
-            <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnViewMenuOpening">
-              <MenuItem x:Name="SystemThemeItem" Header="System theme" ToggleType="Radio" Click="OnThemeClick" />
-              <MenuItem x:Name="LightThemeItem" Header="Light" Tag="Light" ToggleType="Radio" Click="OnThemeClick" />
-              <MenuItem x:Name="DarkThemeItem" Header="Dark" Tag="Dark" ToggleType="Radio" Click="OnThemeClick" />
-              <Separator />
-              <MenuItem x:Name="WordWrapItem" Header="Wrap long lines" ToggleType="CheckBox" Click="OnWordWrapClick" />
-              <MenuItem Header="Larger text" InputGesture="Ctrl+OemPlus" Click="OnLargerTextClick" />
-              <MenuItem Header="Smaller text" InputGesture="Ctrl+OemMinus" Click="OnSmallerTextClick" />
-            </MenuFlyout>
-          </Button.Flyout>
-        </Button>
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button x:Name="RunButton" Classes="accent" Padding="16,7" ToolTip.Tip="F5" Click="OnRunClick">
-          <StackPanel>
-            <Path Classes="icon filled" Data="{StaticResource RunIcon}" />
-            <TextBlock Text="Run" FontWeight="SemiBold" />
-          </StackPanel>
-        </Button>
-        <Button x:Name="StopButton" Classes="quiet" ToolTip.Tip="Shift+F5" IsEnabled="False" Click="OnStopClick">
-          <StackPanel>
-            <Path Classes="icon filled" Data="{StaticResource StopIcon}" />
-            <TextBlock Text="Stop" />
-          </StackPanel>
-        </Button>
-        <ToggleSwitch x:Name="RunWhileTypingSwitch" OnContent="Run while typing" OffContent="Run while typing"
-                      Margin="8,0" VerticalAlignment="Center" />
-      </StackPanel>
-    </DockPanel>
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="46"
+        WindowDrawnDecorations.TitleBarDecorations="MinimizeButton,MaximizeButton,CloseButton">
+  <Window.Styles>
+    <Style Selector="ListBox.tabs">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Style Selector="^ ListBoxItem">
+        <Setter Property="Height" Value="46" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Style Selector="^ Border.marker">
+          <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="^ Button">
+          <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="^:pointerover Button">
+          <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="^:pointerover /template/ ContentPresenter">
+          <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
+          <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        </Style>
+        <Style Selector="^:selected">
+          <Style Selector="^ /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+          </Style>
+          <Style Selector="^ Border.marker">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+          </Style>
+          <Style Selector="^ Button">
+            <Setter Property="Opacity" Value="1" />
+          </Style>
+        </Style>
+      </Style>
+    </Style>
+    <Style Selector="StackPanel.rail > Button">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="ToolTip.Placement" Value="Right" />
+    </Style>
+    <!-- Text and buttons in the status bar take its text color. -->
+    <Style Selector="Border.status ToggleButton">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{Binding $parent[Border].(TextElement.Foreground)}" />
+      <Style Selector="^ /template/ ContentPresenter, ^:checked /template/ ContentPresenter, ^:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
+      </Style>
+      <Style Selector="^:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#28FFFFFF" />
+        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
+      </Style>
+    </Style>
+  </Window.Styles>
 
-    <Grid ColumnDefinitions="*,8,*" RowDefinitions="*,8,170">
-      <local:DocumentPane x:Name="StylesheetPane" Heading="XSLT" FileExtension="xsl" />
-      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-      <Grid Grid.Column="2" RowDefinitions="*,8,*">
-        <local:DocumentPane x:Name="XmlInputPane" Heading="XML input" />
-        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
-        <local:DocumentPane x:Name="OutputPane" Grid.Row="2" Heading="XML output" IsReadOnly="True" />
-      </Grid>
-      <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" ResizeDirection="Rows" />
-      <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card">
-        <TabControl x:Name="ToolTabs" Padding="0">
+  <DockPanel x:Name="Root">
+    <Border DockPanel.Dock="Top" Height="46" Background="{DynamicResource BarBackgroundBrush}"
+            WindowDecorationProperties.ElementRole="TitleBar">
+      <Panel>
+        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}" />
+        <DockPanel x:Name="TitleBar">
+          <TextBlock DockPanel.Dock="Left" Text="X" Width="52" TextAlignment="Center" VerticalAlignment="Center"
+                     FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0"
+                      WindowDecorationProperties.ElementRole="User">
+            <Button x:Name="RunButton" Classes="accent" ToolTip.Tip="F5" VerticalAlignment="Center"
+                    Click="OnRunClick">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path x:Name="RunIconPath" Classes="icon filled" Data="{StaticResource RunIcon}" />
+                <TextBlock x:Name="RunText" Text="Run" FontWeight="SemiBold" MinWidth="30" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="ThemeButton" Classes="quiet" VerticalAlignment="Center" Click="OnThemeButtonClick">
+              <Path x:Name="ThemeIcon" Classes="icon" />
+            </Button>
+          </StackPanel>
+          <DockPanel HorizontalAlignment="Left">
+            <Button DockPanel.Dock="Right" Classes="quiet" Margin="6,0" VerticalAlignment="Center"
+                    ToolTip.Tip="New stylesheet (Ctrl+N)" Click="OnNewClick"
+                    WindowDecorationProperties.ElementRole="User">
+              <Path Classes="icon" Data="{StaticResource AddIcon}" />
+            </Button>
+            <ListBox x:Name="TabList" Classes="tabs" SelectionChanged="OnTabSelectionChanged"
+                     ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     WindowDecorationProperties.ElementRole="User">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:StylesheetTab">
+                  <Panel Background="Transparent" ToolTip.Tip="{Binding FilePath}" PointerReleased="OnTabPointerReleased">
+                    <Border Classes="marker" Height="2" VerticalAlignment="Top" />
+                    <StackPanel Orientation="Horizontal" Margin="18,0,8,0" Spacing="8">
+                      <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" MaxWidth="220"
+                                 TextTrimming="CharacterEllipsis" />
+                      <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}"
+                               IsVisible="{Binding HasUnsavedChanges}" />
+                      <Button Classes="quiet" Padding="3" VerticalAlignment="Center" ToolTip.Tip="Close (Ctrl+W)"
+                              Click="OnCloseTabClick">
+                        <Path Classes="icon" Data="{StaticResource CloseIcon}" />
+                      </Button>
+                    </StackPanel>
+                  </Panel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </DockPanel>
+      </Panel>
+    </Border>
+
+    <Border x:Name="StatusBar" Classes="status" DockPanel.Dock="Bottom" Height="28">
+      <DockPanel Margin="16,0,8,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="16">
+          <TextBlock x:Name="CaretText" FontSize="12.5" VerticalAlignment="Center" />
+          <TextBlock x:Name="EncodingText" FontSize="12.5" VerticalAlignment="Center" />
+          <ToggleButton x:Name="RunWhileTypingButton" ToolTip.Tip="Run while typing"
+                        IsCheckedChanged="OnRunWhileTypingChanged" />
+        </StackPanel>
+        <TextBlock x:Name="StatusText" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Left" Width="52" Background="{DynamicResource BarBackgroundBrush}"
+            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="0,8">
+        <StackPanel DockPanel.Dock="Bottom" Classes="rail" Spacing="4">
+          <Button Classes="quiet" ToolTip.Tip="More" Click="OnMoreClick">
+            <Path Classes="icon" Data="{StaticResource MoreIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="View">
+            <Path Classes="icon" Data="{StaticResource TextSizeIcon}" />
+            <Button.Flyout>
+              <MenuFlyout Placement="RightEdgeAlignedBottom" Opening="OnViewMenuOpening">
+                <MenuItem x:Name="SystemThemeItem" Header="System theme" ToggleType="Radio" Click="OnThemeClick" />
+                <MenuItem x:Name="LightThemeItem" Header="Light" Tag="Light" ToggleType="Radio" Click="OnThemeClick" />
+                <MenuItem x:Name="DarkThemeItem" Header="Dark" Tag="Dark" ToggleType="Radio" Click="OnThemeClick" />
+                <Separator />
+                <MenuItem x:Name="WordWrapItem" Header="Wrap long lines" ToggleType="CheckBox" Click="OnWordWrapClick" />
+                <MenuItem Header="Larger text" InputGesture="Ctrl+OemPlus" Click="OnLargerTextClick" />
+                <MenuItem Header="Smaller text" InputGesture="Ctrl+OemMinus" Click="OnSmallerTextClick" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+        <StackPanel Classes="rail" Spacing="4">
+          <Button Classes="quiet" ToolTip.Tip="Open stylesheet (Ctrl+O)" Click="OnOpenClick">
+            <Path Classes="icon" Data="{StaticResource OpenIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="Save stylesheet (Ctrl+S)" Click="OnSaveClick">
+            <Path Classes="icon" Data="{StaticResource SaveIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="Find (Ctrl+F)" Click="OnFindClick">
+            <Path Classes="icon" Data="{StaticResource FindIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="Format (Ctrl+Shift+F)" Click="OnFormatClick">
+            <Path Classes="icon" Data="{StaticResource FormatIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="Comment (Ctrl+K)" Click="OnCommentClick">
+            <Path Classes="icon" Data="{StaticResource CommentIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="Parameters" Click="OnParametersClick">
+            <Path Classes="icon" Data="{StaticResource ParametersIcon}" />
+          </Button>
+          <Button Classes="quiet" ToolTip.Tip="XPath" Click="OnXPathClick">
+            <Path Classes="icon" Data="{StaticResource XPathIcon}" />
+          </Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="1.25*,1,*">
+      <Grid RowDefinitions="*,1,170">
+        <!-- One pane per tab; only the one of the selected tab is visible. -->
+        <Panel x:Name="StylesheetPanes" Margin="0,4,0,0" />
+        <GridSplitter Grid.Row="1" Classes="horizontal" ResizeDirection="Rows" />
+        <TabControl Grid.Row="2" Padding="0">
           <TabItem x:Name="MessagesTab" Header="Messages">
             <Panel>
-              <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="14,6" />
-              <ListBox x:Name="MessageList" Background="Transparent" Padding="6,0,6,6"
+              <TextBlock x:Name="NoMessagesText" Classes="secondary" Text="No messages" Margin="18,6" />
+              <ListBox x:Name="MessageList" Background="Transparent" Padding="10,0,6,6"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                        Tapped="OnMessageTapped" KeyDown="OnMessageKeyDown">
                 <ListBox.Styles>
                   <Style Selector="ListBoxItem">
-                    <Setter Property="CornerRadius" Value="6" />
+                    <Setter Property="CornerRadius" Value="4" />
                     <Setter Property="Padding" Value="8,5" />
                   </Style>
                   <Style Selector="Ellipse.error">
@@ -80,11 +223,11 @@
                   <DataTemplate x:DataType="local:MessageRow">
                     <DockPanel>
                       <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                               ToolTip.Tip="{Binding Severity}"
                                Classes.error="{Binding IsError}"
                                Classes.warning="{Binding IsWarning}"
                                Classes.information="{Binding IsInformation}" />
-                      <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" Margin="8,0,0,0" Width="70" />
-                      <TextBlock Text="{Binding Place}" Classes="secondary" Width="130" />
+                      <TextBlock Text="{Binding Place}" Classes="secondary" Margin="10,0,0,0" Width="125" />
                       <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                     </DockPanel>
                   </DataTemplate>
@@ -93,19 +236,19 @@
             </Panel>
           </TabItem>
 
-          <TabItem Header="Parameters">
+          <TabItem x:Name="ParametersTab" Header="Parameters">
             <Panel>
-              <TextBlock x:Name="NoParametersText" Classes="secondary" Margin="14,6"
+              <TextBlock x:Name="NoParametersText" Classes="secondary" Margin="18,6"
                          Text="No xsl:param in this stylesheet" />
               <ScrollViewer>
-                <ItemsControl x:Name="ParameterList" Margin="14,4">
+                <ItemsControl x:Name="ParameterList" Margin="18,4">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="local:ParameterRow">
                       <DockPanel Margin="0,2">
-                        <TextBlock Text="{Binding Parameter.DisplayName}" Width="180" VerticalAlignment="Center"
+                        <TextBlock Text="{Binding Parameter.DisplayName}" Width="150" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBox Text="{Binding Value}" PlaceholderText="{Binding Parameter.Hint}"
-                                 Width="420" HorizontalAlignment="Left" TextChanged="OnParameterValueChanged" />
+                                 Width="340" HorizontalAlignment="Left" TextChanged="OnParameterValueChanged" />
                       </DockPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -114,10 +257,10 @@
             </Panel>
           </TabItem>
 
-          <TabItem Header="XPath">
-            <DockPanel Margin="14,4">
+          <TabItem x:Name="XPathTab" Header="XPath">
+            <DockPanel Margin="18,4">
               <DockPanel DockPanel.Dock="Top">
-                <TextBlock x:Name="XPathStatusText" DockPanel.Dock="Right" Classes="secondary" MaxWidth="600"
+                <TextBlock x:Name="XPathStatusText" DockPanel.Dock="Right" Classes="secondary" MaxWidth="320"
                            Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <TextBox x:Name="XPathBox" PlaceholderText="Try an XPath on the input, then Enter"
                          KeyDown="OnXPathKeyDown" />
@@ -127,7 +270,16 @@
             </DockPanel>
           </TabItem>
         </TabControl>
-      </Border>
+      </Grid>
+
+      <GridSplitter Grid.Column="1" Classes="vertical" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="*,1,*">
+        <local:DocumentPane x:Name="XmlInputPane" Heading="Input" />
+        <GridSplitter Grid.Row="1" Classes="horizontal" ResizeDirection="Rows" />
+        <Border Grid.Row="2" Background="{DynamicResource OutputBackgroundBrush}">
+          <local:DocumentPane x:Name="OutputPane" Heading="Output" IsReadOnly="True" />
+        </Border>
+      </Grid>
     </Grid>
   </DockPanel>
 </Window>
